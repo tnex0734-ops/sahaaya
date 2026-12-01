@@ -1,16 +1,16 @@
 import { Button } from '@/components/ui/button';
 import type { GuidanceOption } from '@/data/scenarios';
 
-interface MedicalConditionSelectorProps {
+interface MedicalStatusQuestionProps {
   options: GuidanceOption[];
   onSelect: (option: GuidanceOption) => void;
 }
 
 /**
- * Dedicated branching choice controls for responsiveness, breathing,
- * and bleeding-severity assessments inside guided emergency flows.
+ * Dedicated decision selector for responsiveness, breathing,
+ * and bleeding-severity branches inside guided first aid (Section 09 & 13).
  */
-export function MedicalConditionSelector({ options, onSelect }: MedicalConditionSelectorProps) {
+export function MedicalStatusQuestion({ options, onSelect }: MedicalStatusQuestionProps) {
   return (
     <div className="flex flex-col gap-2.5">
       {options.map((opt) => {

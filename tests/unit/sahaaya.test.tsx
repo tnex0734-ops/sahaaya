@@ -1,8 +1,24 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../../src/App';
 import { GUIDANCE_STEPS } from '../../src/data/scenarios';
 import { contrastRatio } from '../../src/utils/contrast';
+
+const COMPLETED_PROFILE_JSON = JSON.stringify({
+  name: 'Ramesh Kumar',
+  contacts: [
+    { id: 'c1', name: 'Asha Devi', phone: '+91 98765 43210' },
+    { id: 'c2', name: 'Kiran Rao', phone: '+91 98111 22334' },
+  ],
+  conditions: 'Diabetes',
+  allergies: 'Penicillin',
+  healthNote: 'Hard of hearing',
+  onboardingCompleted: true,
+});
+
+function setupCompletedProfile() {
+  window.localStorage.setItem('sahaaya_profile_demo_v3', COMPLETED_PROFILE_JSON);
+}
 
 describe('Graphite & Calm WCAG 2.2 AA Contrast Verification', () => {
   it('meets >=4.5:1 normal text contrast and >=3:1 control border contrast', () => {
@@ -22,7 +38,7 @@ describe('Graphite & Calm WCAG 2.2 AA Contrast Verification', () => {
   });
 });
 
-describe('Home, Fixed-Size EmergencyStatusCapsule, and In-App Guarantee', () => {
+describe('3-Step Optional Onboarding, Phone Validation & Emergency Bypass', () => {
   beforeEach(() => {
     window.localStorage.clear();
     vi.useFakeTimers();
@@ -32,7 +48,71 @@ describe('Home, Fixed-Size EmergencyStatusCapsule, and In-App Guarantee', () => 
     vi.useRealTimers();
   });
 
-  it('shows primary Send SOS, Help someone else, 3 bystander entries, and zero tel:/sms: links', () => {
+  it('validates emergency contact phone numbers, supports multiple contacts, and finishes cleanly', () => {
+    render(<App />);
+
+    expect(screen.getByRole('heading', { name: 'What should we call you?' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Skip setup' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Send SOS immediately' })).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText('Your name (optional)'), {
+      target: { value: 'Lakshmi Devi' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Continue to emergency contacts' }));
+
+    expect(screen.getByRole('heading', { name: 'Add emergency contacts' })).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Contact name'), { target: { value: 'Asha' } });
+    fireEvent.change(screen.getByLabelText('Phone number'), { target: { value: '123' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add emergency contact' }));
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Enter a valid 10 to 15 digit phone number.',
+    );
+
+    fireEvent.change(screen.getByLabelText('Phone number'), {
+      target: { value: '+91 98765 43210' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Add emergency contact' }));
+
+    fireEvent.change(screen.getByLabelText('Contact name'), { target: { value: 'Kiran' } });
+    fireEvent.change(screen.getByLabelText('Phone number'), {
+      target: { value: '+91 98111 22334' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Add emergency contact' }));
+
+    expect(screen.getByText('Asha')).toBeInTheDocument();
+    expect(screen.getByText('Kiran')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(screen.getByRole('heading', { name: /Optional medical/i })).toBeInTheDocument();
+    expect(screen.getByText(/never transmits real GPS data/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Finish setup' }));
+    expect(screen.getByRole('heading', { name: 'Emergency help' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Contacts \(2\) & profile/i })).toBeInTheDocument();
+  });
+
+  it('allows immediate emergency SOS bypass directly from onboarding Step 1', () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: 'Send SOS immediately' }));
+    expect(screen.getByTestId('emergency-status-capsule')).toHaveTextContent('Calling 112');
+    expect(
+      screen.getByRole('heading', { name: 'Emergency SOS active (Demo)' }),
+    ).toBeInTheDocument();
+  });
+});
+
+describe('Home, Fixed-Size 6-State Capsule, and Right-Side Contact Indicator', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    setupCompletedProfile();
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('shows 2 primary Home actions and runs the 6-state non-expanding capsule in-app with zero tel:/sms: links', () => {
     const { container } = render(<App />);
 
     expect(screen.getByRole('heading', { name: 'Emergency help' })).toBeInTheDocument();
@@ -43,219 +123,280 @@ describe('Home, Fixed-Size EmergencyStatusCapsule, and In-App Guarantee', () => 
 
     fireEvent.click(screen.getByRole('button', { name: 'Help someone else' }));
     expect(screen.getByRole('heading', { name: 'What happened?' })).toBeInTheDocument();
-    expect(
-      screen.getByRole('button', { name: 'Chest pain / Possible heart attack' }),
-    ).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Road accident / Injury' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Not sure' })).toBeInTheDocument();
-  });
-
-  it('runs the 5-state non-expanding capsule in-app and persists across Back/Next navigation', () => {
-    const { container } = render(<App />);
-
-    fireEvent.click(screen.getByRole('button', { name: 'Help someone else' }));
     fireEvent.click(screen.getByRole('button', { name: 'Chest pain / Possible heart attack' }));
-    expect(screen.getByRole('heading', { name: 'Call for emergency help' })).toBeInTheDocument();
-
     fireEvent.click(screen.getByRole('button', { name: 'Dial 112' }));
     expect(container.querySelectorAll('a[href^="tel:"]')).toHaveLength(0);
 
     const capsule = screen.getByTestId('emergency-status-capsule');
     expect(capsule).toHaveTextContent('Calling 112');
     expect(capsule).not.toHaveAttribute('aria-expanded');
-    expect(screen.getByRole('status')).toHaveTextContent('Demo emergency status: Calling 112.');
+    expect(screen.getByRole('button', { name: '112 demo call active' })).toBeDisabled();
 
-    // Repeated tap prevented
-    const activeDial = screen.getByRole('button', { name: '112 demo call active' });
-    expect(activeDial).toBeDisabled();
-
-    act(() => vi.advanceTimersByTime(1050));
+    act(() => vi.advanceTimersByTime(900));
     expect(capsule).toHaveTextContent('Connected · Demo');
-    expect(screen.getByRole('status')).toHaveTextContent('Connected · Demo');
 
-    act(() => vi.advanceTimersByTime(1050));
+    act(() => vi.advanceTimersByTime(900));
+    expect(capsule).toHaveTextContent('Request received · Demo');
+
+    act(() => vi.advanceTimersByTime(900));
     expect(capsule).toHaveTextContent('Location shared · Demo');
 
-    act(() => vi.advanceTimersByTime(1050));
+    act(() => vi.advanceTimersByTime(900));
     expect(capsule).toHaveTextContent('Help assigned · Demo');
 
-    act(() => vi.advanceTimersByTime(1050));
-    expect(capsule).toHaveTextContent('Help on the way · Demo');
+    act(() => vi.advanceTimersByTime(900));
+    expect(capsule).toHaveTextContent('Responder on the way · Demo');
 
-    // Navigating forward and Back preserves emergency state
+    // Persists across Next and Back navigation
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
     expect(
       screen.getByRole('heading', { name: 'Could this be a heart emergency?' }),
     ).toBeInTheDocument();
-    expect(screen.getByTestId('emergency-status-capsule')).toHaveTextContent(
-      'Help on the way · Demo',
-    );
-
     fireEvent.click(screen.getByRole('button', { name: 'Back' }));
     expect(screen.getByRole('heading', { name: 'Call for emergency help' })).toBeInTheDocument();
-    expect(screen.getByTestId('emergency-status-capsule')).toHaveTextContent(
-      'Help on the way · Demo',
-    );
+    expect(capsule).toHaveTextContent('Responder on the way · Demo');
+  });
+
+  it('tracks Sending -> Sent -> Delivered -> Acknowledged states in the right-side contact indicator and sheet', () => {
+    render(<App />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Send SOS' }));
+
+    const indicator = screen.getByTestId('emergency-contact-indicator');
+    expect(indicator).toBeInTheDocument();
+    fireEvent.click(indicator);
+
+    const dialog = screen.getByRole('dialog', { name: 'Emergency contact status (Demo)' });
+    expect(within(dialog).getAllByText('Sending · Demo')).toHaveLength(2);
+
+    act(() => vi.advanceTimersByTime(900));
+    expect(within(dialog).getAllByText('Sent · Demo')).toHaveLength(2);
+    expect(screen.getByText('Location sent to 2 contacts · Demo')).toBeInTheDocument();
+
+    act(() => vi.advanceTimersByTime(1200));
+    expect(within(dialog).getAllByText('Delivered · Demo')).toHaveLength(2);
+
+    act(() => vi.advanceTimersByTime(1500));
+    expect(within(dialog).getByText('Acknowledged · Demo')).toBeInTheDocument();
+    expect(within(dialog).getByText('Delivered · Demo')).toBeInTheDocument();
   });
 });
 
-describe('Guided Heart, Adult CPR, Road Accident, Embedded Object & Not Sure Flows', () => {
+describe('Medical Safety Logic, CPR, Road Bleeding & Guided Fallback', () => {
   beforeEach(() => {
     window.localStorage.clear();
+    setupCompletedProfile();
+    vi.useFakeTimers();
   });
 
-  it('walks responsive heart pathway with StepProgress and isolates adult CPR', () => {
-    expect(GUIDANCE_STEPS.heart_rest.illustrationSrc).not.toContain('02_adult_cpr');
-    expect(GUIDANCE_STEPS.heart_keep_watching.illustrationSrc).not.toContain('02_adult_cpr');
+  afterEach(() => {
+    vi.useRealTimers();
+  });
 
+  it('keeps chest compressions strictly gated behind unresponsive + not breathing normally', () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: 'Help someone else' }));
     fireEvent.click(screen.getByRole('button', { name: 'Chest pain / Possible heart attack' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Dial 112' }));
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
 
     expect(
       screen.getByRole('heading', { name: 'Could this be a heart emergency?' }),
     ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(screen.getByRole('heading', { name: 'Keep 112 on speaker.' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Check awake' }));
 
-    fireEvent.click(screen.getByRole('button', { name: 'Yes, awake' }));
+    // Responsive path -> NO CPR
+    fireEvent.click(screen.getByRole('button', { name: 'Yes' }));
     expect(screen.getByRole('heading', { name: 'Help them rest.' })).toBeInTheDocument();
-    expect(screen.getByText(/Responsive heart care · Step 1 of 3/i)).toBeInTheDocument();
-    expect(screen.queryByText(/compressions/i)).not.toBeInTheDocument();
-
+    expect(screen.getByText(/Leave aspirin or any medication decisions/i)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
     expect(screen.getByRole('heading', { name: 'Make them comfortable.' })).toBeInTheDocument();
-
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
-    expect(screen.getByRole('heading', { name: 'Keep watching.' })).toBeInTheDocument();
+    expect(
+      screen.getByText(/Do not perform chest compressions while they remain awake and breathing/i),
+    ).toBeInTheDocument();
 
-    // Unresponsive -> breathing normally (no CPR) -> No / Only gasping (Adult CPR)
+    // Unresponsive -> breathing normally -> NO CPR
     fireEvent.click(screen.getByRole('button', { name: 'If they stop responding' }));
+    expect(
+      screen.getByRole('heading', { name: 'Are they breathing normally?' }),
+    ).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Yes' }));
     expect(
       screen.getByRole('heading', { name: 'Do not start chest compressions.' }),
     ).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
-    fireEvent.click(screen.getByRole('button', { name: 'No / Only gasping' }));
+    // Breathing stops -> Prepare CPR -> Compressions + AED
+    fireEvent.click(screen.getByRole('button', { name: 'Breathing stops or gasping starts' }));
+    expect(screen.getByRole('heading', { name: 'Prepare for adult CPR.' })).toBeInTheDocument();
+    expect(screen.getByText(/Do not use for children or infants/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Start CPR' }));
+
     expect(screen.getByRole('heading', { name: 'Start chest compressions.' })).toBeInTheDocument();
-    expect(screen.getByText(/Adult cardiac-arrest guidance only/i)).toBeInTheDocument();
-    expect(screen.getByText(/100-120 compressions per minute/i)).toBeInTheDocument();
-
-    const beatBtn = screen.getByRole('button', { name: 'Start beat' });
-    fireEvent.click(beatBtn);
-    expect(beatBtn).toHaveAttribute('aria-pressed', 'true');
-
-    fireEvent.click(screen.getByRole('button', { name: /View AED steps/i }));
-    expect(screen.getByRole('heading', { name: 'Follow AED voice prompts.' })).toBeInTheDocument();
+    expect(
+      screen.getByText(/100-120 compressions per minute, about 5-6 cm depth/i),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'AED arrived: View AED steps' }));
+    expect(
+      screen.getByRole('heading', { name: 'Follow AED voice instructions.' }),
+    ).toBeInTheDocument();
   });
 
-  it('guides Road accident bleeding, dressing, stacking pads, and embedded object rule', () => {
+  it('covers road bleeding control, embedded object warning, and trained-only tourniquet caution', () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: 'Help someone else' }));
     fireEvent.click(screen.getByRole('button', { name: 'Road accident / Injury' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Dial 112' }));
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
 
-    expect(screen.getByRole('heading', { name: 'Check your surroundings.' })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
-
-    expect(screen.getByRole('heading', { name: 'Where is the bleeding?' })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Object stuck in wound' }));
     expect(
-      screen.getByRole('heading', { name: 'Never remove an embedded object.' }),
+      screen.getByRole('heading', { name: 'Make the surroundings safe.' }),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+
+    expect(screen.getByRole('heading', { name: 'Identify visible bleeding.' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Heavy bleeding visible' }));
+    expect(
+      screen.getByRole('heading', { name: 'Apply firm direct pressure.' }),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Blood soaks through pad' }));
+    expect(screen.getByRole('heading', { name: 'Add another pad on top.' })).toBeInTheDocument();
+    expect(
+      screen.getByText(/Tourniquet use or wound packing requires trained personnel/i),
     ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Back' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Heavy bleeding visible' }));
-    expect(screen.getByRole('heading', { name: 'Press firmly on the wound.' })).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Secure pad' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Object stuck in wound?' }));
     expect(
-      screen.getByRole('heading', { name: 'Keep the dressing in place.' }),
+      screen.getByRole('heading', { name: 'Do not remove embedded objects.' }),
     ).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Bleeding starts soaking through' }));
-    expect(
-      screen.getByRole('heading', { name: 'Keep pressing and stack pads.' }),
-    ).toBeInTheDocument();
-    expect(screen.getByText(/Wound packing is not an ordinary novice step/i)).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Stay & monitor' }));
-    expect(screen.getByRole('heading', { name: 'Stay and monitor.' })).toBeInTheDocument();
   });
 
-  it('guides Not sure entry point through scene safety and responsiveness', () => {
+  it('never uses a step without visual illustration and routes Not Sure to non-diagnostic check', () => {
+    Object.values(GUIDANCE_STEPS).forEach((step) => {
+      expect(step.illustrationSrc).toBeTruthy();
+    });
+
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: 'Help someone else' }));
     fireEvent.click(screen.getByRole('button', { name: 'Not sure' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Dial 112' }));
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
-
-    expect(screen.getByRole('heading', { name: 'Check scene safety first.' })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Check awake' }));
+    expect(screen.getByRole('heading', { name: 'Ensure scene safety first.' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Check responsiveness' }));
     expect(
       screen.getByRole('heading', { name: 'Are they awake and responding?' }),
     ).toBeInTheDocument();
   });
 });
 
-describe('Offline Fallback, Helper Placard, Radix AlertDialog Reset, and Wearable Honesty', () => {
+describe('Offline Honesty Guarantee & Smartwatch Simulator', () => {
   beforeEach(() => {
     window.localStorage.clear();
+    setupCompletedProfile();
+    vi.useFakeTimers();
   });
 
-  it('shows State A, State B, Not sent honesty, AlertDialog reset guard, and Wearable channels', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('never claims sent when offline, shows Failed contacts, helper placard, and recovers online', () => {
     render(<App />);
 
-    // Cellular-only setup via Radix Dialog
-    fireEvent.click(screen.getByRole('button', { name: /Demo setup/i }));
-    fireEvent.click(screen.getByLabelText(/Internet unavailable \(Cellular only\)/i));
+    fireEvent.click(screen.getByRole('button', { name: 'Demo setup and profile' }));
+    fireEvent.click(screen.getByLabelText('No connection (Phone cannot connect)'));
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
 
     fireEvent.click(screen.getByRole('button', { name: 'Send SOS' }));
-    expect(screen.getByText(/Internet unavailable\. Trying another way\./i)).toBeInTheDocument();
-    expect(screen.getByText(/SMS fallback requires cellular service/i)).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: /Simulate 112 SMS fallback/i }));
-    expect(
-      screen.getByRole('button', { name: /112 SMS fallback simulated via cellular/i }),
-    ).toBeInTheDocument();
-
-    // Switch to no signal
-    fireEvent.click(screen.getByRole('button', { name: /Demo setup/i }));
-    fireEvent.click(screen.getByLabelText(/No connection \(Phone cannot connect\)/i));
-    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
-
-    expect(
-      screen.getByText(/We couldn't connect\. Your emergency request has not been sent\./i),
-    ).toBeInTheDocument();
     expect(screen.getByTestId('emergency-status-capsule')).toHaveTextContent(
       'Not sent · No signal',
     );
+    expect(
+      screen.getByText("We couldn't connect. Your emergency request has not been sent."),
+    ).toBeInTheDocument();
 
-    // Open helper placard
+    // Open right-side contact indicator -> Failed
+    fireEvent.click(screen.getByTestId('emergency-contact-indicator'));
+    const sheet = screen.getByRole('dialog', { name: 'Emergency contact status (Demo)' });
+    expect(within(sheet).getAllByText('Failed · Not sent')).toHaveLength(2);
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Close contact status' }));
+
+    // Helper placard
     fireEvent.click(screen.getByRole('button', { name: 'Ask someone nearby to call 112' }));
     expect(screen.getByRole('heading', { name: 'Please call 112 now.' })).toBeInTheDocument();
 
-    // Open wearable channels
-    fireEvent.click(screen.getByRole('button', { name: /Check independent wearable/i }));
-    fireEvent.click(screen.getByRole('button', { name: /Check Bluetooth-only behaviour/i }));
+    // Switching back online automatically recovers shared emergency state
+    fireEvent.click(screen.getByRole('button', { name: 'Demo setup and profile' }));
+    fireEvent.click(screen.getByLabelText('Normal network (Data + Cellular)'));
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(screen.getByTestId('emergency-status-capsule')).toHaveTextContent('Calling 112');
+  });
+
+  it('simulates cellular voice/SMS under degraded network without claiming data upload', () => {
+    render(<App />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Demo setup and profile' }));
+    fireEvent.click(screen.getByLabelText('Internet unavailable (Cellular only)'));
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Send SOS' }));
+    expect(screen.getByTestId('emergency-status-capsule')).toHaveTextContent(
+      'Cellular ready · Demo',
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Simulate 112 cellular voice (Demo)' }));
+    expect(screen.getByTestId('emergency-status-capsule')).toHaveTextContent('Connected · Demo');
+  });
+
+  it('supports Watch SOS countdown cancel, BT relay offline failure, LTE recovery, and fall detection', () => {
+    render(<App />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Watch simulator' }));
+    expect(screen.getByLabelText('Sahaaya smartwatch simulator')).toBeInTheDocument();
+
+    // 1. Hold/activate SOS -> cancel before 0
+    fireEvent.click(screen.getByRole('button', { name: 'Hold or activate SOS on watch' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Sending SOS in 3s');
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel SOS' }));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+
+    // 2. Fall detection -> "I'm okay" dismisses, then trigger again -> "Call for help" starts SOS
+    fireEvent.click(screen.getByRole('button', { name: 'Simulate fall-detection demo' }));
+    expect(screen.getByRole('alertdialog')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Are you okay?' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: "I'm okay" }));
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Simulate fall-detection demo' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Call for help' }));
+    expect(screen.getByText('Calling 112 · Demo')).toBeInTheDocument();
+
+    // Shared state syncs when switching back to Phone
+    fireEvent.click(screen.getByRole('button', { name: 'View on phone' }));
+    expect(screen.getByTestId('emergency-status-capsule')).toHaveTextContent('Calling 112');
+  });
+
+  it('shows Bluetooth relay failure when phone is offline and recovers when switched to independent LTE', () => {
+    render(<App />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Demo setup and profile' }));
+    fireEvent.click(screen.getByLabelText('No connection (Phone cannot connect)'));
+    fireEvent.click(screen.getByRole('button', { name: 'Wearable / IoT emergency demo' }));
+
     expect(
-      screen.getByText(/Bluetooth-only wearable could not reach 112 without an online phone/i),
+      screen.getByText(/Bluetooth relay cannot send remote alerts while phone is offline/i),
     ).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: /Simulate cellular watch 112/i }));
-    expect(screen.getByTestId('emergency-status-capsule')).toHaveTextContent(
-      'Watch calling 112 · Demo',
-    );
+    fireEvent.click(screen.getByRole('button', { name: 'Hold or activate SOS on watch' }));
+    act(() => vi.advanceTimersByTime(1000));
+    act(() => vi.advanceTimersByTime(1000));
+    act(() => vi.advanceTimersByTime(1000));
+    expect(
+      screen.getByText('Bluetooth relay requires an online phone gateway.'),
+    ).toBeInTheDocument();
 
-    // AlertDialog confirmation when resetting active emergency
-    fireEvent.click(screen.getByRole('button', { name: /Demo setup/i }));
-    fireEvent.click(screen.getByRole('button', { name: /Restart demo simulation/i }));
-    expect(screen.getByRole('alertdialog')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Restart demo' }));
-    expect(screen.getByRole('heading', { name: 'Emergency help' })).toBeInTheDocument();
+    // Switch watch to independent LTE -> auto-recovers!
+    fireEvent.click(screen.getByRole('button', { name: 'LTE' }));
+    expect(screen.getByText('Calling 112 · Demo')).toBeInTheDocument();
   });
 });

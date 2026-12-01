@@ -2,7 +2,7 @@ import { Activity, Car, HelpCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { UiCopy } from '@/data/copy';
 
-interface EmergencySituationSelectorProps {
+interface BystanderScenarioSelectorProps {
   copy: UiCopy;
   onSelectHeart: () => void;
   onSelectRoad: () => void;
@@ -11,14 +11,14 @@ interface EmergencySituationSelectorProps {
 
 /**
  * Bystander Screen 1 ("What happened?"):
- * Structured selector with distinct emergency pathways including non-diagnostic "Not sure".
+ * Entry options for chest pain, road accident, or guided "Not sure" triage.
  */
-export function EmergencySituationSelector({
+export function BystanderScenarioSelector({
   copy,
   onSelectHeart,
   onSelectRoad,
   onSelectUnsure,
-}: EmergencySituationSelectorProps) {
+}: BystanderScenarioSelectorProps) {
   return (
     <section className="screen-section" aria-labelledby="bystander-choice-heading">
       <div>
@@ -26,7 +26,7 @@ export function EmergencySituationSelector({
           {copy.bystander.selectHeading}
         </h1>
         <p className="screen-body mt-1.5 text-sm">
-          Choose the closest situation. We will start the 112 demo call next.
+          Choose the closest situation. Emergency calling starts next without blocking guidance.
         </p>
       </div>
 

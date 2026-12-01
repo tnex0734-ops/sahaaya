@@ -13,6 +13,7 @@ interface AppShellProps {
   onToggleVoiceReadout: () => void;
   onOpenSetup: () => void;
   onGoHome: () => void;
+  contactIndicator?: ReactNode;
   statusCapsule?: ReactNode;
   bottomActions?: ReactNode;
   overlay?: ReactNode;
@@ -34,6 +35,7 @@ export function AppShell({
   onToggleVoiceReadout,
   onOpenSetup,
   onGoHome,
+  contactIndicator,
   statusCapsule,
   bottomActions,
   overlay,
@@ -49,16 +51,20 @@ export function AppShell({
         </a>
 
         <header className="app-header">
-          <button type="button" className="brand-btn" onClick={onGoHome}>
-            <img
-              src={publicAsset('assets/brand/sahaaya-mark-provisional.svg')}
-              alt=""
-              className="brand-mark"
-              aria-hidden="true"
-            />
-            <span className="brand-title">{copy.brandName}</span>
-            <span className="sr-only">{copy.nav.home}</span>
-          </button>
+          <div className="app-header-top">
+            <button type="button" className="brand-btn" onClick={onGoHome}>
+              <img
+                src={publicAsset('assets/brand/sahaaya-mark-provisional.svg')}
+                alt=""
+                className="brand-mark"
+                aria-hidden="true"
+              />
+              <span className="brand-title">{copy.brandName}</span>
+              <span className="sr-only">{copy.nav.home}</span>
+            </button>
+
+            {contactIndicator}
+          </div>
 
           <div className="header-tools" role="region" aria-label="Language and setup">
             <div className="segmented-lang" role="group" aria-label="Language">

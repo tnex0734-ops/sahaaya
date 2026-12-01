@@ -1,31 +1,38 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { MotionConfig } from 'motion/react';
 import { AppShell } from '@/components/AppShell';
+import { BystanderScenarioSelector } from '@/components/BystanderScenarioSelector';
 import { CallHelpScreen } from '@/components/CallHelpScreen';
+import { ContactStatusSheet } from '@/components/ContactStatusSheet';
 import { DesktopPhoneStage } from '@/components/DesktopPhoneStage';
-import { EmergencySituationSelector } from '@/components/EmergencySituationSelector';
+import { EmergencyActionSelector } from '@/components/EmergencyActionSelector';
+import { EmergencyContactIndicator } from '@/components/EmergencyContactIndicator';
 import { EmergencyStatusCapsule } from '@/components/EmergencyStatusCapsule';
-import { GuidedInstructionCard } from '@/components/GuidedInstructionCard';
-import { HomeSOS } from '@/components/HomeSOS';
+import { GuidedFirstAidStep } from '@/components/GuidedFirstAidStep';
 import { NetworkDemoControls } from '@/components/NetworkDemoControls';
 import { NetworkFallbackPanel } from '@/components/NetworkFallbackPanel';
 import { OfflineHelperPlacard } from '@/components/OfflineHelperPlacard';
-import { PrimaryBottomActions } from '@/components/PrimaryBottomActions';
+import { OnboardingFlow } from '@/components/OnboardingFlow';
+import { PersistentBottomActions } from '@/components/PersistentBottomActions';
 import { ProfileScreen } from '@/components/ProfileScreen';
 import { SelfSOS } from '@/components/SelfSOS';
-import { WearableConnectionStatus } from '@/components/WearableConnectionStatus';
+import { WearableDeviceFrame } from '@/components/WearableDeviceFrame';
+import { SharedIncidentProvider } from '@/context/SharedIncidentProvider';
+import { useSharedIncident } from '@/context/sharedIncidentContext';
 import { UI_COPY } from '@/data/copy';
 import { GUIDANCE_STEPS, type GuidanceOption } from '@/data/scenarios';
-import { useSahaayaApp } from '@/hooks/useSahaayaApp';
 import { speakAloud, stopSpeaking } from '@/utils/voice';
 
-export function App() {
-  const app = useSahaayaApp();
-  const copy = UI_COPY[app.language];
+function SahaayaWorkspace() {
+  const ctx = useSharedIncident();
+  const copy = UI_COPY[ctx.language];
   const [setupOpen, setSetupOpen] = useState(false);
+  const [contactSheetOpen, setContactSheetOpen] = useState(false);
 
   const spokenSummary = useMemo(() => {
-    switch (app.screen) {
+    switch (ctx.screen) {
+      case 'onboarding':
+        return 'Sahaaya emergency setup. You can skip setup or send SOS immediately.';
       case 'home':
         return `${copy.home.heading}. ${copy.home.sendSos}. ${copy.home.helpSomeone}.`;
       case 'self_sos':
@@ -35,148 +42,171 @@ export function App() {
       case 'bystander_call':
         return `${copy.bystander.callHeading}.`;
       case 'guidance': {
-        const s = GUIDANCE_STEPS[app.currentStep];
+        const s = GUIDANCE_STEPS[ctx.currentStep];
         return `${s.heading} ${s.instruction ?? ''} ${(s.bullets ?? []).join(' ')}`.trim();
       }
       case 'offline_helper':
-        return `Please call 112 now. Location: ${app.simulation.lastKnownLandmark}.`;
-      case 'wearable_demo':
-        return 'Wearable and IoT emergency options.';
+        return `Please call 112 now. Location: ${ctx.incident.lastKnownLandmark}.`;
       case 'profile':
         return copy.profile.heading;
     }
-  }, [app.currentStep, app.screen, app.simulation.lastKnownLandmark, copy]);
+  }, [ctx.currentStep, ctx.incident.lastKnownLandmark, ctx.screen, copy]);
 
   useEffect(() => {
-    if (app.voiceReadoutEnabled) {
-      speakAloud(spokenSummary, app.language);
+    if (ctx.voiceReadoutEnabled) {
+      speakAloud(spokenSummary, ctx.language);
     }
     return () => stopSpeaking();
-  }, [app.language, app.voiceReadoutEnabled, spokenSummary]);
+  }, [ctx.language, ctx.voiceReadoutEnabled, spokenSummary]);
 
   const handleToggleVoiceReadout = useCallback(() => {
-    app.setVoiceReadoutEnabled((prev) => {
+    ctx.setVoiceReadoutEnabled((prev) => {
       const next = !prev;
       if (!next) {
         stopSpeaking();
       } else {
-        speakAloud(spokenSummary, app.language);
+        speakAloud(spokenSummary, ctx.language);
       }
       return next;
     });
-  }, [app, spokenSummary]);
+  }, [ctx, spokenSummary]);
 
   const handleSendSos = useCallback(() => {
-    app.startCallSimulation('self');
-    app.navigate('self_sos');
-  }, [app]);
+    ctx.startEmergency('self', 'phone');
+    ctx.navigate('self_sos');
+  }, [ctx]);
 
   const handleSelectHeart = useCallback(() => {
-    app.setBystanderTopic('heart');
-    app.navigate('bystander_call');
-  }, [app]);
+    ctx.setBystanderTopic('heart');
+    ctx.navigate('bystander_call');
+  }, [ctx]);
 
   const handleSelectRoad = useCallback(() => {
-    app.setBystanderTopic('road');
-    app.navigate('bystander_call');
-  }, [app]);
+    ctx.setBystanderTopic('road');
+    ctx.navigate('bystander_call');
+  }, [ctx]);
 
   const handleSelectUnsure = useCallback(() => {
-    app.setBystanderTopic('unsure');
-    app.navigate('bystander_call');
-  }, [app]);
+    ctx.setBystanderTopic('unsure');
+    ctx.navigate('bystander_call');
+  }, [ctx]);
 
   const handleCallNext = useCallback(() => {
-    if (app.bystanderTopic === 'road') {
-      app.navigate('guidance', 'road_safe');
-    } else if (app.bystanderTopic === 'unsure') {
-      app.navigate('guidance', 'unsure_safe');
+    if (ctx.bystanderTopic === 'road') {
+      ctx.navigate('guidance', 'road_safe');
+    } else if (ctx.bystanderTopic === 'unsure') {
+      ctx.navigate('guidance', 'unsure_safe');
     } else {
-      app.navigate('guidance', 'heart_signs');
+      ctx.navigate('guidance', 'heart_signs');
     }
-  }, [app]);
+  }, [ctx]);
 
   const handleGuidanceOption = useCallback(
     (option: GuidanceOption) => {
-      app.navigate('guidance', option.nextStep);
+      ctx.navigate('guidance', option.nextStep);
     },
-    [app],
+    [ctx],
   );
 
   const renderOfflineRecovery = (includeCachedGuideButton: boolean) => (
     <NetworkFallbackPanel
-      simulation={app.simulation}
-      onOfflineVoiceDemo={app.triggerOfflineVoiceDemo}
-      onOfflineSmsDemo={app.triggerOfflineSmsDemo}
-      onRetryConnection={app.retryConnection}
-      onOpenHelperPlacard={() => app.navigate('offline_helper')}
-      onOpenWearable={() => app.navigate('wearable_demo')}
+      incident={ctx.incident}
+      onCellularVoiceDemo={ctx.triggerCellularVoiceDemo}
+      onCellularSmsDemo={ctx.triggerCellularSmsDemo}
+      onRetryConnection={ctx.retryConnectivity}
+      onOpenHelperPlacard={() => ctx.navigate('offline_helper')}
+      onOpenWatch={() => ctx.setDevicePreview('watch')}
       onOpenCachedGuidance={
-        includeCachedGuideButton ? () => app.navigate('bystander_select') : undefined
+        includeCachedGuideButton ? () => ctx.navigate('bystander_select') : undefined
       }
     />
   );
 
   const bottomConfig = useMemo(() => {
-    if (app.screen === 'home') {
+    if (ctx.screen === 'home' || ctx.screen === 'onboarding') {
       return { showBack: false, showNext: false };
     }
-    if (app.screen === 'bystander_call') {
+    if (ctx.screen === 'bystander_call') {
       return {
         showBack: true,
         showNext: true,
         nextLabel: copy.nav.next,
-        nextPrimary: app.simulation.callState !== 'idle',
+        nextPrimary: ctx.incident.incidentStatus !== 'idle',
         onNext: handleCallNext,
       };
     }
-    if (app.screen === 'offline_helper') {
+    if (ctx.screen === 'offline_helper') {
       return {
         showBack: true,
         showNext: true,
         nextLabel: 'First aid',
         nextPrimary: false,
-        onNext: () => app.navigate('bystander_select'),
+        onNext: () => ctx.navigate('bystander_select'),
       };
     }
-    if (app.screen === 'guidance') {
-      const step = GUIDANCE_STEPS[app.currentStep];
+    if (ctx.screen === 'guidance') {
+      const step = GUIDANCE_STEPS[ctx.currentStep];
       if (step.nextStep) {
         return {
           showBack: true,
           showNext: true,
           nextLabel: step.nextLabel ?? copy.nav.next,
           nextPrimary: true,
-          onNext: () => app.navigate('guidance', step.nextStep),
+          onNext: () => ctx.navigate('guidance', step.nextStep),
         };
       }
     }
     return {
-      showBack: app.canGoBack,
+      showBack: ctx.canGoBack,
       showNext: false,
     };
-  }, [app, copy.nav.next, handleCallNext]);
+  }, [ctx, copy.nav.next, handleCallNext]);
+
+  const watchSimulator = (
+    <WearableDeviceFrame
+      incident={ctx.incident}
+      phoneConnectivity={ctx.incident.phoneConnectivity}
+      watchConnectivity={ctx.incident.watchConnectivity}
+      onStartCountdown={ctx.triggerWatchSosCountdown}
+      onCancelCountdown={ctx.cancelWatchSos}
+      onTriggerFallDemo={ctx.triggerFallDetectionDemo}
+      onRespondFallOkay={ctx.respondFallOkay}
+      onRespondFallHelp={ctx.respondFallHelp}
+      onChangeWatchConnectivity={ctx.setWatchConnectivity}
+      onBackToPhone={() => ctx.setDevicePreview('phone')}
+    />
+  );
 
   return (
-    <MotionConfig reducedMotion="user">
-      <DesktopPhoneStage>
+    <>
+      <DesktopPhoneStage
+        devicePreview={ctx.devicePreview}
+        onDevicePreviewChange={ctx.setDevicePreview}
+        watchContent={watchSimulator}
+      >
         <AppShell
           copy={copy}
-          language={app.language}
-          onLanguageChange={app.setLanguage}
-          voiceReadoutEnabled={app.voiceReadoutEnabled}
+          language={ctx.language}
+          onLanguageChange={ctx.setLanguage}
+          voiceReadoutEnabled={ctx.voiceReadoutEnabled}
           onToggleVoiceReadout={handleToggleVoiceReadout}
           onOpenSetup={() => setSetupOpen(true)}
-          onGoHome={() => app.navigate('home')}
-          statusCapsule={<EmergencyStatusCapsule simulation={app.simulation} />}
+          onGoHome={() => ctx.navigate('home')}
+          contactIndicator={
+            <EmergencyContactIndicator
+              incident={ctx.incident}
+              onOpenSheet={() => setContactSheetOpen(true)}
+            />
+          }
+          statusCapsule={<EmergencyStatusCapsule incident={ctx.incident} />}
           bottomActions={
-            <PrimaryBottomActions
+            <PersistentBottomActions
               backLabel={copy.nav.back}
               nextLabel={bottomConfig.nextLabel}
               showBack={bottomConfig.showBack}
               showNext={bottomConfig.showNext}
               nextPrimary={bottomConfig.nextPrimary}
-              onBack={app.goBack}
+              onBack={ctx.goBack}
               onNext={bottomConfig.onNext}
             />
           }
@@ -185,44 +215,66 @@ export function App() {
               open={setupOpen}
               onOpenChange={setSetupOpen}
               copy={copy}
-              networkMode={app.simulation.networkMode}
-              isSimulationActive={app.simulation.callState !== 'idle'}
-              onSelectNetworkMode={app.setNetworkMode}
+              phoneConnectivity={ctx.incident.phoneConnectivity}
+              isSimulationActive={ctx.incident.incidentStatus !== 'idle'}
+              onSelectConnectivity={ctx.setPhoneConnectivity}
               onOpenProfile={() => {
                 setSetupOpen(false);
-                app.navigate('profile');
+                ctx.navigate('profile');
               }}
-              onOpenWearable={() => {
+              onOpenOnboarding={() => {
                 setSetupOpen(false);
-                app.navigate('wearable_demo');
+                ctx.navigate('onboarding');
+              }}
+              onOpenWatch={() => {
+                setSetupOpen(false);
+                ctx.setDevicePreview('watch');
               }}
               onRestartSimulation={() => {
                 setSetupOpen(false);
-                app.restartSimulation();
+                ctx.resetDemo();
               }}
             />
           }
         >
-          {app.screen === 'home' && (
-            <HomeSOS
-              copy={copy}
-              onSendSos={handleSendSos}
-              onHelpSomeone={() => app.navigate('bystander_select')}
+          {ctx.screen === 'onboarding' && (
+            <OnboardingFlow
+              profile={ctx.profile}
+              onUpdateProfile={ctx.updateProfile}
+              onAddContact={ctx.addContact}
+              onRemoveContact={ctx.removeContact}
+              onComplete={ctx.completeOnboarding}
+              onEmergencyBypass={() => {
+                ctx.completeOnboarding();
+                ctx.startEmergency('self', 'phone');
+                ctx.navigate('self_sos');
+              }}
             />
           )}
 
-          {app.screen === 'self_sos' && (
+          {ctx.screen === 'home' && (
+            <EmergencyActionSelector
+              copy={copy}
+              contactCount={ctx.profile.contacts.length}
+              onSendSos={handleSendSos}
+              onHelpSomeone={() => ctx.navigate('bystander_select')}
+              onOpenProfile={() => ctx.navigate('profile')}
+              onOpenWatch={() => ctx.setDevicePreview('watch')}
+            />
+          )}
+
+          {ctx.screen === 'self_sos' && (
             <SelfSOS
               copy={copy}
-              profile={app.profile}
-              simulation={app.simulation}
-              onDial112={() => app.startCallSimulation('self')}
+              profile={ctx.profile}
+              incident={ctx.incident}
+              onDial112={() => ctx.startEmergency('self', 'phone')}
               offlinePanel={renderOfflineRecovery(true)}
             />
           )}
 
-          {app.screen === 'bystander_select' && (
-            <EmergencySituationSelector
+          {ctx.screen === 'bystander_select' && (
+            <BystanderScenarioSelector
               copy={copy}
               onSelectHeart={handleSelectHeart}
               onSelectRoad={handleSelectRoad}
@@ -230,46 +282,55 @@ export function App() {
             />
           )}
 
-          {app.screen === 'bystander_call' && (
+          {ctx.screen === 'bystander_call' && (
             <CallHelpScreen
               copy={copy}
-              topic={app.bystanderTopic}
-              simulation={app.simulation}
-              onDial112={() => app.startCallSimulation('bystander')}
+              topic={ctx.bystanderTopic}
+              incident={ctx.incident}
+              onDial112={() => ctx.startEmergency('bystander', 'phone')}
               offlinePanel={renderOfflineRecovery(false)}
             />
           )}
 
-          {app.screen === 'guidance' && (
-            <GuidedInstructionCard stepId={app.currentStep} onSelectOption={handleGuidanceOption} />
+          {ctx.screen === 'guidance' && (
+            <GuidedFirstAidStep stepId={ctx.currentStep} onSelectOption={handleGuidanceOption} />
           )}
 
-          {app.screen === 'offline_helper' && (
+          {ctx.screen === 'offline_helper' && (
             <OfflineHelperPlacard
-              simulation={app.simulation}
-              profile={app.profile}
-              onOpenWearable={() => app.navigate('wearable_demo')}
+              incident={ctx.incident}
+              profile={ctx.profile}
+              onOpenWatch={() => ctx.setDevicePreview('watch')}
             />
           )}
 
-          {app.screen === 'wearable_demo' && (
-            <WearableConnectionStatus
-              simulation={app.simulation}
-              onActivateWearable={app.activateWearableDemo}
-            />
-          )}
-
-          {app.screen === 'profile' && (
+          {ctx.screen === 'profile' && (
             <ProfileScreen
               copy={copy}
-              profile={app.profile}
-              onUpdateProfile={app.updateProfile}
-              onAddContact={app.addContact}
-              onRemoveContact={app.removeContact}
+              profile={ctx.profile}
+              onUpdateProfile={ctx.updateProfile}
+              onAddContact={ctx.addContact}
+              onRemoveContact={ctx.removeContact}
             />
           )}
         </AppShell>
       </DesktopPhoneStage>
+
+      <ContactStatusSheet
+        open={contactSheetOpen}
+        onOpenChange={setContactSheetOpen}
+        incident={ctx.incident}
+      />
+    </>
+  );
+}
+
+export function App() {
+  return (
+    <MotionConfig reducedMotion="user">
+      <SharedIncidentProvider>
+        <SahaayaWorkspace />
+      </SharedIncidentProvider>
     </MotionConfig>
   );
 }

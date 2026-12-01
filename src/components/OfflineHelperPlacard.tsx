@@ -1,21 +1,20 @@
 import { MapPin, Watch } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import type { EmergencySimulationState, UserProfile } from '@/types/sahaaya';
+import type { SharedIncidentState, UserProfile } from '@/types/sahaaya';
 
 interface OfflineHelperPlacardProps {
-  simulation: EmergencySimulationState;
+  incident: SharedIncidentState;
   profile: UserProfile;
-  onOpenWearable: () => void;
+  onOpenWatch: () => void;
 }
 
 /**
- * Full-focus helper instruction screen when asking someone nearby to call 112.
- * Structured without nested generic cards so a passerby reads the urgent request immediately.
+ * Full-focus helper instruction screen when asking someone nearby to call 112 (Section 10).
  */
 export function OfflineHelperPlacard({
-  simulation,
+  incident,
   profile,
-  onOpenWearable,
+  onOpenWatch,
 }: OfflineHelperPlacardProps) {
   return (
     <section className="screen-section" aria-labelledby="helper-placard-heading">
@@ -35,27 +34,32 @@ export function OfflineHelperPlacard({
       <div className="flex items-start gap-2.5 rounded-[12px] border border-[#D8DEDE] bg-[#F3F4F2] p-3 text-sm text-[#20282D]">
         <MapPin size={18} className="mt-0.5 shrink-0 text-[#263A43]" aria-hidden="true" />
         <div className="flex flex-col gap-0.5">
-          <strong className="font-bold">{simulation.lastKnownLandmark}</strong>
-          <span className="text-[#4E5B61]">Last known timestamp: {simulation.lastKnownAt}</span>
+          <strong className="font-bold">{incident.lastKnownLandmark}</strong>
+          <span className="text-[#4E5B61]">Last known timestamp: {incident.lastKnownAt}</span>
           <span className="text-[#4E5B61]">
-            Status: Not sent (saved locally at {simulation.savedLocallyAt ?? simulation.lastKnownAt}
-            )
+            Status: Not sent (saved locally at {incident.savedLocallyAt ?? incident.lastKnownAt})
           </span>
         </div>
       </div>
 
-      {(profile.name || profile.healthNote) && (
+      {(profile.name || profile.conditions || profile.allergies || profile.healthNote) && (
         <div className="rounded-[12px] border border-[#D8DEDE] bg-white p-3 text-sm text-[#20282D]">
           {profile.name && <div className="font-bold">Person: {profile.name}</div>}
+          {profile.conditions && (
+            <div className="mt-1 text-[#4E5B61]">Conditions: {profile.conditions}</div>
+          )}
+          {profile.allergies && (
+            <div className="mt-1 text-[#4E5B61]">Allergies: {profile.allergies}</div>
+          )}
           {profile.healthNote && (
-            <div className="mt-1 text-[#4E5B61]">Medical note: {profile.healthNote}</div>
+            <div className="mt-1 text-[#4E5B61]">Note: {profile.healthNote}</div>
           )}
         </div>
       )}
 
-      <Button type="button" variant="teal" onClick={onOpenWearable}>
+      <Button type="button" variant="teal" onClick={onOpenWatch}>
         <Watch size={18} aria-hidden="true" />
-        <span>Check independent wearable / IoT backup</span>
+        <span>Open wearable LTE backup</span>
       </Button>
     </section>
   );

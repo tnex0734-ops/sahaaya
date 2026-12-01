@@ -11,7 +11,7 @@ dist/
 # Test & audit artifacts
 playwright-report/
 test-results/
-screenshots/
+/screenshots/
 coverage/
 .unslop/
 

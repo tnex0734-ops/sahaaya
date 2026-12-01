@@ -1,106 +1,103 @@
-import { Ambulance, CheckCircle2, MapPin, Phone, PhoneCall, WifiOff } from 'lucide-react';
+import { Ambulance, CheckCircle2, Inbox, MapPin, Phone, PhoneCall, WifiOff } from 'lucide-react';
 import { motion } from 'motion/react';
 import { Progress } from '@/components/ui/progress';
-import type { EmergencyCallState, EmergencySimulationState } from '@/types/sahaaya';
+import type { EmergencyIncidentStatus, SharedIncidentState } from '@/types/sahaaya';
 
 interface EmergencyStatusCapsuleProps {
-  simulation: EmergencySimulationState;
+  incident: SharedIncidentState;
 }
 
-const CAPSULE_META: Record<
-  Exclude<EmergencyCallState, 'idle'>,
-  { label: string; progress: number }
-> = {
-  dialing: { label: 'Calling 112', progress: 20 },
-  connected_demo: { label: 'Connected · Demo', progress: 40 },
-  location_shared_demo: { label: 'Location shared · Demo', progress: 60 },
-  responder_assigned_demo: { label: 'Help assigned · Demo', progress: 80 },
-  responder_en_route_demo: { label: 'Help on the way · Demo', progress: 100 },
-};
+interface CapsuleDisplay {
+  label: string;
+  progress: number;
+  iconKey: string;
+}
 
-function renderStatusIcon(
-  state: Exclude<EmergencyCallState, 'idle'>,
-  networkMode: EmergencySimulationState['networkMode'],
-) {
-  if (networkMode === 'no_signal') {
-    return <WifiOff size={16} aria-hidden="true" />;
+function getCapsuleDisplay(incident: SharedIncidentState): CapsuleDisplay {
+  const { incidentStatus, locationSharedDemo, phoneConnectivity, offlineVoiceAttempted } = incident;
+
+  if (incidentStatus === 'created') {
+    if (phoneConnectivity === 'cellular_available') {
+      return {
+        label: offlineVoiceAttempted ? 'Cellular 112 · Demo' : 'Cellular ready · Demo',
+        progress: offlineVoiceAttempted ? 35 : 15,
+        iconKey: 'cellular',
+      };
+    }
+    return { label: 'Not sent · No signal', progress: 0, iconKey: 'offline' };
   }
-  if (networkMode === 'cellular_only') {
+
+  switch (incidentStatus) {
+    case 'calling':
+      return { label: 'Calling 112', progress: 17, iconKey: 'calling' };
+    case 'connected_demo':
+      return { label: 'Connected · Demo', progress: 33, iconKey: 'connected' };
+    case 'request_received_demo':
+      return locationSharedDemo
+        ? { label: 'Location shared · Demo', progress: 67, iconKey: 'location' }
+        : { label: 'Request received · Demo', progress: 50, iconKey: 'received' };
+    case 'responder_assigned_demo':
+      return { label: 'Help assigned · Demo', progress: 83, iconKey: 'assigned' };
+    case 'responder_en_route_demo':
+      return { label: 'Responder on the way · Demo', progress: 100, iconKey: 'en_route' };
+    case 'arrived_demo':
+      return { label: 'Responder arrived · Demo', progress: 100, iconKey: 'en_route' };
+    case 'resolved':
+      return { label: 'Demo complete', progress: 100, iconKey: 'assigned' };
+    default:
+      return { label: 'Calling 112', progress: 17, iconKey: 'calling' };
+  }
+}
+
+function renderStatusIcon(iconKey: string, status: EmergencyIncidentStatus) {
+  if (iconKey === 'offline') return <WifiOff size={16} aria-hidden="true" />;
+  if (iconKey === 'cellular' || iconKey === 'connected') {
     return <PhoneCall size={16} aria-hidden="true" />;
   }
-
-  switch (state) {
-    case 'dialing':
-      return <Phone size={16} aria-hidden="true" />;
-    case 'connected_demo':
-      return <PhoneCall size={16} aria-hidden="true" />;
-    case 'location_shared_demo':
-      return <MapPin size={16} aria-hidden="true" />;
-    case 'responder_assigned_demo':
-      return <CheckCircle2 size={16} aria-hidden="true" />;
-    case 'responder_en_route_demo':
-      return <Ambulance size={16} aria-hidden="true" />;
-  }
+  if (iconKey === 'received') return <Inbox size={16} aria-hidden="true" />;
+  if (iconKey === 'location') return <MapPin size={16} aria-hidden="true" />;
+  if (iconKey === 'assigned') return <CheckCircle2 size={16} aria-hidden="true" />;
+  if (iconKey === 'en_route') return <Ambulance size={16} aria-hidden="true" />;
+  if (status === 'calling') return <Phone size={16} aria-hidden="true" />;
+  return <Phone size={16} aria-hidden="true" />;
 }
 
 /**
- * Fixed-height, non-expanding top status capsule (Phase 6).
- * Outer height (48px) and layout footprint remain constant across all states.
- * Only internal icon, text, and progress crossfade smoothly (~180ms).
+ * Fixed-size non-expanding top status capsule (Section 07).
+ * Outer height (48px), width, and vertical placement never expand or shift layout.
  */
-export function EmergencyStatusCapsule({ simulation }: EmergencyStatusCapsuleProps) {
-  if (simulation.callState === 'idle') {
+export function EmergencyStatusCapsule({ incident }: EmergencyStatusCapsuleProps) {
+  if (incident.incidentStatus === 'idle') {
     return null;
   }
 
-  const meta = CAPSULE_META[simulation.callState];
-  const isNoSignal = simulation.networkMode === 'no_signal';
-  const isCellularOnly = simulation.networkMode === 'cellular_only';
+  const display = getCapsuleDisplay(incident);
+  const isOffline = display.iconKey === 'offline';
+  const isCellular = display.iconKey === 'cellular';
+  const isConfirmed =
+    incident.incidentStatus === 'responder_en_route_demo' ||
+    incident.incidentStatus === 'arrived_demo' ||
+    incident.incidentStatus === 'resolved';
 
-  let statusText = simulation.customLabel ?? meta.label;
-  let progressValue = meta.progress;
-
-  if (isNoSignal) {
-    statusText = 'Not sent · No signal';
-    progressValue = 0;
-  } else if (isCellularOnly) {
-    statusText = simulation.offlineVoiceAttempted ? 'Cellular 112 · Demo' : 'Cellular ready · Demo';
-    progressValue = simulation.offlineVoiceAttempted ? 40 : 15;
-  }
-
-  const surfaceClass = isNoSignal
-    ? 'bg-[#B6473D]'
-    : isCellularOnly
-      ? 'bg-[#6D4B14]'
-      : 'bg-[#182328]';
-
-  const iconBgClass = isNoSignal
+  const surfaceClass = isOffline ? 'bg-[#B6473D]' : isCellular ? 'bg-[#6D4B14]' : 'bg-[#182328]';
+  const iconBgClass = isOffline
     ? 'bg-[#7A231C]'
-    : isCellularOnly
+    : isCellular
       ? 'bg-[#422E0B]'
-      : simulation.callState === 'responder_en_route_demo'
+      : isConfirmed
         ? 'bg-[#356B57]'
         : 'bg-[#4A6B68]';
-
-  const demoTagClass = isNoSignal
-    ? 'bg-[#7A231C]'
-    : isCellularOnly
-      ? 'bg-[#422E0B]'
-      : 'bg-[#263A43]';
-
-  const announcement = isNoSignal
-    ? 'Demo offline status: Not sent. No network signal.'
-    : `Demo emergency status: ${statusText}.`;
-
-  const transitionKey = `${simulation.networkMode}-${simulation.callState}-${statusText}`;
+  const tagBgClass = isOffline ? 'bg-[#7A231C]' : isCellular ? 'bg-[#422E0B]' : 'bg-[#263A43]';
 
   return (
     <section
-      aria-label="Emergency simulation status"
-      className="sticky top-0 z-40 bg-white px-3 pt-2 pb-2 border-b border-[#D8DEDE]"
+      aria-label="Emergency status bar"
+      className="sticky top-0 z-40 border-b border-[#D8DEDE] bg-white px-3 py-2"
     >
       <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">
-        {announcement}
+        {isOffline
+          ? 'Demo offline status: Not sent. No network connection.'
+          : `Demo emergency status: ${display.label}.`}
       </div>
 
       <div
@@ -111,38 +108,38 @@ export function EmergencyStatusCapsule({ simulation }: EmergencyStatusCapsulePro
           className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${iconBgClass}`}
         >
           <motion.span
-            key={`icon-${transitionKey}`}
-            initial={{ opacity: 0, scale: 0.9 }}
-            animate={{ opacity: 1, scale: 1 }}
+            key={display.iconKey}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
             transition={{ duration: 0.16, ease: 'easeOut' }}
             className="inline-flex items-center justify-center"
           >
-            {renderStatusIcon(simulation.callState, simulation.networkMode)}
+            {renderStatusIcon(display.iconKey, incident.incidentStatus)}
           </motion.span>
         </div>
 
         <div className="min-w-0 flex-1 overflow-hidden">
           <motion.p
-            key={`label-${transitionKey}`}
-            initial={{ opacity: 0, y: 4 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.16, ease: 'easeOut' }}
-            className="m-0 truncate whitespace-nowrap text-[0.875rem] font-bold leading-tight text-white"
+            key={display.label}
+            initial={{ opacity: 0, x: 6 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.18, ease: 'easeOut' }}
+            className="m-0 truncate whitespace-nowrap text-[0.8125rem] font-bold leading-tight text-white"
           >
-            {statusText}
+            {display.label}
           </motion.p>
         </div>
 
-        <div className="hidden w-7 shrink-0 min-[360px]:block" aria-hidden="true">
+        <div className="hidden w-6 shrink-0 min-[390px]:block" aria-hidden="true">
           <Progress
-            value={progressValue}
+            value={display.progress}
             className="h-1 bg-white/25"
             indicatorClassName="bg-white"
           />
         </div>
 
         <span
-          className={`shrink-0 rounded-full border border-white/30 px-2 py-0.5 text-xs font-bold tracking-wide text-white ${demoTagClass}`}
+          className={`shrink-0 rounded-full border border-white/30 px-2 py-0.5 text-xs font-bold tracking-wide text-white ${tagBgClass}`}
         >
           DEMO
         </span>

@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { Plus } from 'lucide-react';
+import { AlertCircle, Plus } from 'lucide-react';
 import { EmergencyContactItem } from '@/components/EmergencyContactItem';
 import { Button } from '@/components/ui/button';
 import { Input, Textarea } from '@/components/ui/input';
+import { isValidPhoneNumber } from '@/lib/incidentHelpers';
 import type { UiCopy } from '@/data/copy';
 import type { UserProfile } from '@/types/sahaaya';
 
@@ -10,7 +11,7 @@ interface ProfileScreenProps {
   copy: UiCopy;
   profile: UserProfile;
   onUpdateProfile: (patch: Partial<UserProfile>) => void;
-  onAddContact: (name: string, phone: string) => void;
+  onAddContact: (name: string, phone: string) => boolean;
   onRemoveContact: (id: string) => void;
 }
 
@@ -23,13 +24,24 @@ export function ProfileScreen({
 }: ProfileScreenProps) {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
+  const [phoneError, setPhoneError] = useState<string | null>(null);
 
   const handleAdd = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim() || !phone.trim()) return;
-    onAddContact(name, phone);
-    setName('');
-    setPhone('');
+    if (!name.trim()) {
+      setPhoneError('Enter a contact name.');
+      return;
+    }
+    if (!isValidPhoneNumber(phone)) {
+      setPhoneError('Enter a valid 10 to 15 digit phone number.');
+      return;
+    }
+    const added = onAddContact(name, phone);
+    if (added) {
+      setName('');
+      setPhone('');
+      setPhoneError(null);
+    }
   };
 
   return (
@@ -48,6 +60,32 @@ export function ProfileScreen({
           value={profile.name}
           onChange={(e) => onUpdateProfile({ name: e.target.value })}
           placeholder={copy.profile.namePlaceholder}
+        />
+      </div>
+
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor="prof-conditions" className="text-sm font-bold text-[#20282D]">
+          Known conditions (optional)
+        </label>
+        <Input
+          id="prof-conditions"
+          type="text"
+          value={profile.conditions}
+          onChange={(e) => onUpdateProfile({ conditions: e.target.value })}
+          placeholder="e.g. Diabetes, asthma"
+        />
+      </div>
+
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor="prof-allergies" className="text-sm font-bold text-[#20282D]">
+          Allergies (optional)
+        </label>
+        <Input
+          id="prof-allergies"
+          type="text"
+          value={profile.allergies}
+          onChange={(e) => onUpdateProfile({ allergies: e.target.value })}
+          placeholder="e.g. Penicillin"
         />
       </div>
 
@@ -85,10 +123,22 @@ export function ProfileScreen({
           <Input
             type="tel"
             value={phone}
-            onChange={(e) => setPhone(e.target.value)}
+            onChange={(e) => {
+              setPhone(e.target.value);
+              if (phoneError) setPhoneError(null);
+            }}
             placeholder={copy.profile.contactPhone}
             aria-label={copy.profile.contactPhone}
           />
+          {phoneError && (
+            <div
+              role="alert"
+              className="flex items-center gap-1.5 text-sm font-medium text-[#94352D]"
+            >
+              <AlertCircle size={16} aria-hidden="true" />
+              <span>{phoneError}</span>
+            </div>
+          )}
           <Button type="submit" variant="secondary">
             <Plus size={18} aria-hidden="true" />
             <span>{copy.profile.addContact}</span>

@@ -1,37 +1,45 @@
 export type Language = 'en' | 'hi' | 'te';
 
 /**
- * Predictable in-app emergency simulation states.
- * Every active state after initiation is strictly a simulated DEMO state.
+ * Separated emergency incident dimensions (Section 12).
  */
-export type EmergencyCallState =
+export type EmergencyIncidentStatus =
   | 'idle'
-  | 'dialing'
+  | 'created'
+  | 'calling'
   | 'connected_demo'
-  | 'location_shared_demo'
+  | 'request_received_demo'
   | 'responder_assigned_demo'
-  | 'responder_en_route_demo';
+  | 'responder_en_route_demo'
+  | 'arrived_demo'
+  | 'resolved';
 
-export type NetworkDemoMode = 'online' | 'cellular_only' | 'no_signal';
+export type ContactNotificationStatus =
+  'idle' | 'sending' | 'sent_demo' | 'delivered_demo' | 'acknowledged_demo' | 'failed';
 
-export type WearableChannelMode =
-  'none' | 'cellular_watch' | 'standalone_button' | 'bluetooth_only';
+export type ConnectivityMode =
+  'internet_available' | 'cellular_available' | 'phone_relay' | 'independent_lte' | 'offline';
 
+export type PhoneConnectivity = 'internet_available' | 'cellular_available' | 'offline';
+export type WatchConnectivity = 'phone_relay' | 'independent_lte' | 'offline';
+
+export type DevicePreviewMode = 'phone' | 'watch';
 export type BystanderTopic = 'heart' | 'road' | 'unsure';
 
 export type ScreenId =
+  | 'onboarding'
   | 'home'
   | 'self_sos'
   | 'bystander_select'
   | 'bystander_call'
   | 'guidance'
   | 'offline_helper'
-  | 'wearable_demo'
   | 'profile';
 
 export type GuidanceStepId =
   // Pathway A: Heart attack / cardiac emergency
   | 'heart_signs'
+  | 'heart_call_reminder'
   | 'heart_awake_q'
   | 'heart_unsure_check'
   | 'heart_rest'
@@ -40,7 +48,8 @@ export type GuidanceStepId =
   | 'heart_breathing_q'
   | 'heart_normal_breathing_wait'
   | 'heart_breathing_unsure'
-  | 'heart_cpr'
+  | 'heart_cpr_setup'
+  | 'heart_cpr_compress'
   | 'heart_aed'
   // Pathway B: Road accident / bleeding injury
   | 'road_safe'
@@ -60,21 +69,45 @@ export interface EmergencyContact {
   phone: string;
 }
 
+export interface ContactDeliveryRecord {
+  contactId: string;
+  name: string;
+  phone: string;
+  status: ContactNotificationStatus;
+  updatedAt: string | null;
+  deliveredAt: string | null;
+  acknowledgedAt: string | null;
+}
+
 export interface UserProfile {
   name: string;
   contacts: EmergencyContact[];
+  conditions: string;
+  allergies: string;
   healthNote: string;
+  onboardingCompleted: boolean;
 }
 
-export interface EmergencySimulationState {
-  callState: EmergencyCallState;
-  customLabel: string | null;
+export interface SharedIncidentState {
+  incidentStatus: EmergencyIncidentStatus;
+  locationSharedDemo: boolean;
+  locationSharedAt: string | null;
+  contactStatus: ContactNotificationStatus;
+  contactRecords: ContactDeliveryRecord[];
+  phoneConnectivity: PhoneConnectivity;
+  watchConnectivity: WatchConnectivity;
+  activeConnectivity: ConnectivityMode;
+  sourceDevice: 'phone' | 'watch' | null;
   mode: 'self' | 'bystander' | null;
-  networkMode: NetworkDemoMode;
   offlineVoiceAttempted: boolean;
   offlineSmsAttempted: boolean;
   savedLocallyAt: string | null;
   lastKnownLandmark: string;
   lastKnownAt: string;
-  wearableChannel: WearableChannelMode;
+  watchBatteryPercent: number;
+  watchHoldActive: boolean;
+  watchCountdownSeconds: number | null;
+  fallDetectedDemo: boolean;
+  fallCountdownSeconds: number | null;
+  lastErrorReason: string | null;
 }

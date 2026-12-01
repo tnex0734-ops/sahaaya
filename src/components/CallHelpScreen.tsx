@@ -2,30 +2,30 @@ import type { ReactNode } from 'react';
 import { EmergencySOSButton } from '@/components/EmergencySOSButton';
 import type { UiCopy } from '@/data/copy';
 import { publicAsset } from '@/lib/assets';
-import type { BystanderTopic, EmergencySimulationState } from '@/types/sahaaya';
+import type { BystanderTopic, SharedIncidentState } from '@/types/sahaaya';
 
 interface CallHelpScreenProps {
   copy: UiCopy;
   topic: BystanderTopic | null;
-  simulation: EmergencySimulationState;
+  incident: SharedIncidentState;
   onDial112: () => void;
   offlinePanel?: ReactNode;
 }
 
 /**
  * Bystander Screen 2 ("Call for emergency help"):
- * One dominant Dial 112 button initiating the fixed status simulation
+ * One dominant Dial 112 button initiating shared incident status
  * or transparent offline recovery without leaving the application.
  */
 export function CallHelpScreen({
   copy,
   topic,
-  simulation,
+  incident,
   onDial112,
   offlinePanel,
 }: CallHelpScreenProps) {
-  const isActive = simulation.callState !== 'idle';
-  const isOnline = simulation.networkMode === 'online';
+  const isActive = incident.incidentStatus !== 'idle';
+  const isOnline = incident.phoneConnectivity === 'internet_available';
 
   const topicInstruction =
     topic === 'road'

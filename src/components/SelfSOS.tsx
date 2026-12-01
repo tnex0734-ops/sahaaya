@@ -2,20 +2,23 @@ import type { ReactNode } from 'react';
 import { EmergencySOSButton } from '@/components/EmergencySOSButton';
 import type { UiCopy } from '@/data/copy';
 import { publicAsset } from '@/lib/assets';
-import type { EmergencySimulationState, UserProfile } from '@/types/sahaaya';
+import type { SharedIncidentState, UserProfile } from '@/types/sahaaya';
 
 interface SelfSOSProps {
   copy: UiCopy;
   profile: UserProfile;
-  simulation: EmergencySimulationState;
+  incident: SharedIncidentState;
   onDial112: () => void;
   offlinePanel?: ReactNode;
 }
 
-export function SelfSOS({ copy, profile, simulation, onDial112, offlinePanel }: SelfSOSProps) {
-  const isOnline = simulation.networkMode === 'online';
-  const isResponderEnRoute = isOnline && simulation.callState === 'responder_en_route_demo';
-  const isCallActive = simulation.callState !== 'idle';
+export function SelfSOS({ copy, profile, incident, onDial112, offlinePanel }: SelfSOSProps) {
+  const isOnline = incident.phoneConnectivity === 'internet_available';
+  const isResponderEnRoute =
+    isOnline &&
+    (incident.incidentStatus === 'responder_en_route_demo' ||
+      incident.incidentStatus === 'arrived_demo');
+  const isCallActive = incident.incidentStatus !== 'idle';
 
   return (
     <section className="screen-section" aria-labelledby="self-sos-heading">
@@ -45,7 +48,8 @@ export function SelfSOS({ copy, profile, simulation, onDial112, offlinePanel }: 
 
           {profile.contacts.length > 0 && (
             <div className="rounded-[12px] border border-[#D8DEDE] bg-[#F3F4F2] p-3 text-sm text-[#20282D]">
-              Local demo contacts saved: {profile.contacts.map((c) => c.name).join(', ')}
+              Trusted contacts active in right-side indicator:{' '}
+              {profile.contacts.map((c) => c.name).join(', ')}
             </div>
           )}
 

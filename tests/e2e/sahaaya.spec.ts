@@ -11,20 +11,37 @@ const VIEWPORTS = [
   { name: 'desktop-1440x900', width: 1440, height: 900 },
 ];
 
-test.describe('Sahaaya Unslop UI, Fixed Capsule & Responsive Verification', () => {
+async function completeOnboardingWithContacts(page: import('@playwright/test').Page) {
+  await expect(page.getByRole('heading', { name: 'What should we call you?' })).toBeVisible();
+  await page.getByLabel('Your name (optional)').fill('Ramesh Kumar');
+  await page.getByRole('button', { name: 'Continue to emergency contacts' }).click();
+  await page.getByRole('button', { name: 'Add 2 sample demo contacts' }).click();
+  await page.getByRole('button', { name: 'Next' }).click();
+  await page.getByRole('button', { name: 'Finish setup' }).click();
+  await expect(page.getByRole('heading', { name: 'Emergency help' })).toBeVisible();
+}
+
+test.describe('Sahaaya Complete Emergency Prototype — Responsive, Capsule, Contacts, Watch & A11y', () => {
   for (const vp of VIEWPORTS) {
-    test(`zero horizontal overflow, >=48px targets, and clean framing at ${vp.name}`, async ({
+    test(`zero horizontal overflow, >=48px targets, and clean device framing at ${vp.name}`, async ({
       page,
     }) => {
       await page.setViewportSize({ width: vp.width, height: vp.height });
       await page.goto('/');
 
+      await expect(page.getByRole('heading', { name: 'What should we call you?' })).toBeVisible();
+      if (vp.name === '390x844' || vp.name === 'desktop-1280x800') {
+        await page.waitForTimeout(160);
+        await page.screenshot({ path: `screenshots/v5-onboarding-${vp.name}.png` });
+      }
+
+      await page.getByRole('button', { name: 'Skip setup' }).click();
       await expect(page.getByRole('heading', { name: 'Emergency help' })).toBeVisible();
       await expect(page.getByRole('button', { name: 'Send SOS' })).toBeVisible();
       await expect(page.getByRole('button', { name: 'Help someone else' })).toBeVisible();
 
-      await page.waitForTimeout(200);
-      await page.screenshot({ path: `screenshots/v4-home-${vp.name}.png` });
+      await page.waitForTimeout(160);
+      await page.screenshot({ path: `screenshots/v5-home-${vp.name}.png` });
 
       const overflow = await page.evaluate(
         () => document.documentElement.scrollWidth > window.innerWidth,
@@ -32,11 +49,21 @@ test.describe('Sahaaya Unslop UI, Fixed Capsule & Responsive Verification', () =
       expect(overflow).toBe(false);
 
       if (vp.width >= 768) {
-        const frame = await page.locator('.phone-viewport').boundingBox();
+        const switcher = page.getByRole('navigation', { name: 'Device preview switcher' });
+        await expect(switcher).toBeVisible();
+        const frame = await page.locator('.phone-frame').boundingBox();
+        const switcherBox = await switcher.boundingBox();
         expect(frame).not.toBeNull();
+        expect(switcherBox).not.toBeNull();
         expect(frame!.height).toBeLessThanOrEqual(vp.height);
         expect(frame!.width).toBeGreaterThanOrEqual(380);
         expect(frame!.width).toBeLessThanOrEqual(430);
+        expect(frame!.height / frame!.width).toBeGreaterThanOrEqual(1.95);
+        expect(switcherBox!.x).toBeGreaterThan(frame!.x + frame!.width);
+      } else {
+        await expect(
+          page.getByRole('navigation', { name: 'Device preview switcher' }),
+        ).not.toBeVisible();
       }
 
       const undersized = await page.evaluate(() => {
@@ -56,7 +83,7 @@ test.describe('Sahaaya Unslop UI, Fixed Capsule & Responsive Verification', () =
     });
   }
 
-  test('verifies non-expanding fixed-height capsule, all emergency branches, offline recovery & 0 axe violations', async ({
+  test('verifies fixed 48px 6-state capsule, right-side contact indicator & sheet, medical CPR/Road paths, and offline recovery at 390x844', async ({
     page,
   }) => {
     const consoleErrors: string[] = [];
@@ -71,13 +98,17 @@ test.describe('Sahaaya Unslop UI, Fixed Capsule & Responsive Verification', () =
     let axe = await new AxeBuilder({ page }).analyze();
     expect(axe.violations).toEqual([]);
 
+    await completeOnboardingWithContacts(page);
+    axe = await new AxeBuilder({ page }).analyze();
+    expect(axe.violations).toEqual([]);
+
     // 1. Bystander entry selector
     await page.getByRole('button', { name: 'Help someone else' }).click();
     await expect(page.getByRole('button', { name: 'Not sure' })).toBeVisible();
-    await page.waitForTimeout(200);
-    await page.screenshot({ path: 'screenshots/v4-bystander-select-390x844.png' });
+    await page.waitForTimeout(160);
+    await page.screenshot({ path: 'screenshots/v5-bystander-select-390x844.png' });
 
-    // 2. Heart emergency -> Call 112 -> Fixed-height capsule check
+    // 2. Heart emergency -> Call 112 -> Fixed 48px 6-state capsule + right contact indicator
     await page.getByRole('button', { name: 'Chest pain / Possible heart attack' }).click();
     await expect(page.getByRole('heading', { name: 'Call for emergency help' })).toBeVisible();
 
@@ -86,70 +117,85 @@ test.describe('Sahaaya Unslop UI, Fixed Capsule & Responsive Verification', () =
     expect(page.url()).toBe(beforeUrl);
 
     const capsule = page.getByTestId('emergency-status-capsule');
+    const indicator = page.getByTestId('emergency-contact-indicator');
     const mainEl = page.locator('#sahaaya-main');
+
     await expect(capsule).toContainText('Calling 112');
+    await expect(indicator).toBeVisible();
     const initialCapsuleBox = await capsule.boundingBox();
     const initialMainBox = await mainEl.boundingBox();
     expect(initialCapsuleBox).not.toBeNull();
     expect(Math.round(initialCapsuleBox!.height)).toBe(48);
-    await page.waitForTimeout(180);
-    await page.screenshot({ path: 'screenshots/v4-capsule-calling-390x844.png' });
 
-    // Wait for automatic transition through all states; verify dimensions & main top NEVER move
-    await expect(capsule).toContainText('Help on the way · Demo', { timeout: 6000 });
+    // Wait for Sent · Demo transient label; verify zero overflow & zero overlap with capsule or main content
+    await expect(page.getByText('Location sent to 2 contacts · Demo')).toBeVisible({
+      timeout: 3000,
+    });
+    const overflowDuringTransient = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth,
+    );
+    expect(overflowDuringTransient).toBe(false);
+    const indTransientBox = await indicator.boundingBox();
+    expect(indTransientBox).not.toBeNull();
+    expect(indTransientBox!.x + indTransientBox!.width).toBeLessThanOrEqual(390);
+    expect(indTransientBox!.y + indTransientBox!.height).toBeLessThanOrEqual(initialCapsuleBox!.y);
+    expect(indTransientBox!.y + indTransientBox!.height).toBeLessThanOrEqual(initialMainBox!.y);
+    await page.screenshot({ path: 'screenshots/v5-capsule-indicator-transient-390x844.png' });
+
+    // Wait for all 6 capsule states -> Responder on the way · Demo; check dimensions & layout never shift
+    await expect(capsule).toContainText('Responder on the way · Demo', { timeout: 7000 });
     const finalCapsuleBox = await capsule.boundingBox();
     const finalMainBox = await mainEl.boundingBox();
     expect(Math.round(finalCapsuleBox!.height)).toBe(48);
     expect(Math.abs(finalCapsuleBox!.width - initialCapsuleBox!.width)).toBeLessThanOrEqual(1);
     expect(Math.abs(finalMainBox!.y - initialMainBox!.y)).toBeLessThanOrEqual(1);
-    await page.waitForTimeout(180);
-    await page.screenshot({ path: 'screenshots/v4-capsule-enroute-390x844.png' });
 
-    // 3. Heart attack signs -> Check awake -> Responsive Step 1 -> Adult CPR
+    // Right-side contact indicator check + sheet open
+    await indicator.click();
+    const sheet = page.getByRole('dialog', { name: 'Emergency contact status (Demo)' });
+    await expect(sheet).toBeVisible();
+    await expect(sheet).toContainText('Acknowledged · Demo');
+    await page.waitForTimeout(160);
+    await page.screenshot({ path: 'screenshots/v5-contact-sheet-390x844.png' });
+    axe = await new AxeBuilder({ page }).analyze();
+    expect(axe.violations).toEqual([]);
+    await page.getByRole('button', { name: 'Close contact status' }).click();
+
+    await page.waitForTimeout(160);
+    await page.screenshot({ path: 'screenshots/v5-capsule-indicator-390x844.png' });
+
+    // 3. Detailed Medical Flows: Heart signs -> speaker -> awake -> unresponsive -> Adult CPR -> AED
     await page.getByRole('button', { name: 'Next' }).click();
     await expect(
       page.getByRole('heading', { name: 'Could this be a heart emergency?' }),
     ).toBeVisible();
-    await page.waitForTimeout(180);
-    await page.screenshot({ path: 'screenshots/v4-heart-signs-390x844.png' });
-    axe = await new AxeBuilder({ page }).analyze();
-    expect(axe.violations).toEqual([]);
-
+    await page.getByRole('button', { name: 'Next' }).click();
+    await expect(page.getByRole('heading', { name: 'Keep 112 on speaker.' })).toBeVisible();
     await page.getByRole('button', { name: 'Check awake' }).click();
-    await page.getByRole('button', { name: 'Yes, awake' }).click();
-    await expect(page.getByRole('heading', { name: 'Help them rest.' })).toBeVisible();
-    await page.waitForTimeout(180);
-    await page.screenshot({ path: 'screenshots/v4-heart-rest-390x844.png' });
 
-    // Back -> No response -> No / Only gasping -> Adult CPR
-    await page.getByRole('button', { name: 'Back' }).click();
-    await page.getByRole('button', { name: 'No response' }).click();
+    await page.getByRole('button', { name: 'No', exact: true }).click();
     await page.getByRole('button', { name: 'No / Only gasping' }).click();
+    await expect(page.getByRole('heading', { name: 'Prepare for adult CPR.' })).toBeVisible();
+    await page.getByRole('button', { name: 'Start CPR' }).click();
     await expect(page.getByRole('heading', { name: 'Start chest compressions.' })).toBeVisible();
-    const brokenOnCpr = await page.evaluate(() =>
-      Array.from(document.querySelectorAll('img'))
-        .filter((img) => !img.complete || img.naturalWidth === 0)
-        .map((img) => img.getAttribute('src')),
-    );
-    expect(brokenOnCpr).toEqual([]);
-    await page.waitForTimeout(180);
-    await page.screenshot({ path: 'screenshots/v4-heart-cpr-390x844.png' });
+    await page.waitForTimeout(160);
+    await page.screenshot({ path: 'screenshots/v5-heart-cpr-390x844.png' });
     axe = await new AxeBuilder({ page }).analyze();
     expect(axe.violations).toEqual([]);
 
-    // 4. Road accident -> Direct pressure -> Embedded object
+    // 4. Road accident -> Bleeding -> Direct pressure -> Embedded object
     await page.getByRole('button', { name: /Sahaaya/i }).click();
     await page.getByRole('button', { name: 'Help someone else' }).click();
     await page.getByRole('button', { name: 'Road accident / Injury' }).click();
     await page.getByRole('button', { name: 'Next' }).click();
-    await expect(page.getByRole('heading', { name: 'Check your surroundings.' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Make the surroundings safe.' })).toBeVisible();
     await page.getByRole('button', { name: 'Next' }).click();
     await page.getByRole('button', { name: 'Heavy bleeding visible' }).click();
-    await expect(page.getByRole('heading', { name: 'Press firmly on the wound.' })).toBeVisible();
-    await page.waitForTimeout(180);
-    await page.screenshot({ path: 'screenshots/v4-road-pressure-390x844.png' });
+    await expect(page.getByRole('heading', { name: 'Apply firm direct pressure.' })).toBeVisible();
+    await page.waitForTimeout(160);
+    await page.screenshot({ path: 'screenshots/v5-road-pressure-390x844.png' });
 
-    // 5. Offline No-Signal recovery + AlertDialog confirmation + Helper placard + Wearable
+    // 5. Offline No-Signal recovery + AlertDialog reset + Helper placard
     await page.getByRole('button', { name: /Demo setup/i }).click();
     await page.getByRole('button', { name: /Restart demo simulation/i }).click();
     await page.getByRole('button', { name: 'Restart demo' }).click();
@@ -162,24 +208,15 @@ test.describe('Sahaaya Unslop UI, Fixed Capsule & Responsive Verification', () =
     await expect(
       page.getByText(/We couldn't connect\. Your emergency request has not been sent\./i),
     ).toBeVisible();
-    await page.waitForTimeout(180);
-    await page.screenshot({ path: 'screenshots/v4-offline-nosignal-390x844.png' });
+    await page.waitForTimeout(160);
+    await page.screenshot({ path: 'screenshots/v5-offline-nosignal-390x844.png' });
     axe = await new AxeBuilder({ page }).analyze();
     expect(axe.violations).toEqual([]);
 
     await page.getByRole('button', { name: 'Ask someone nearby to call 112' }).click();
     await expect(page.getByRole('heading', { name: 'Please call 112 now.' })).toBeVisible();
-    await page.waitForTimeout(180);
-    await page.screenshot({ path: 'screenshots/v4-offline-helper-390x844.png' });
-    axe = await new AxeBuilder({ page }).analyze();
-    expect(axe.violations).toEqual([]);
-
-    await page.getByRole('button', { name: /Check independent wearable/i }).click();
-    await expect(
-      page.getByRole('heading', { name: 'Wearable & IoT emergency options' }),
-    ).toBeVisible();
-    await page.waitForTimeout(180);
-    await page.screenshot({ path: 'screenshots/v4-wearable-demo-390x844.png' });
+    await page.waitForTimeout(160);
+    await page.screenshot({ path: 'screenshots/v5-offline-helper-390x844.png' });
     axe = await new AxeBuilder({ page }).analyze();
     expect(axe.violations).toEqual([]);
 
@@ -192,6 +229,61 @@ test.describe('Sahaaya Unslop UI, Fixed Capsule & Responsive Verification', () =
     expect(consoleErrors).toEqual([]);
   });
 
+  test('verifies desktop phone-frame contact indicator containment, desktop Phone|Watch switcher, and watch fall detection at 1280x800', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/');
+    await completeOnboardingWithContacts(page);
+
+    // Send SOS from Home
+    await page.getByRole('button', { name: 'Send SOS' }).click();
+    const phoneFrame = page.locator('.phone-frame');
+    const indicator = page.getByTestId('emergency-contact-indicator');
+    await expect(indicator).toBeVisible();
+
+    const frameBox = await phoneFrame.boundingBox();
+    const indBox = await indicator.boundingBox();
+    expect(frameBox).not.toBeNull();
+    expect(indBox).not.toBeNull();
+
+    // Right-side contact indicator MUST sit cleanly inside the desktop phone frame
+    expect(indBox!.x).toBeGreaterThanOrEqual(frameBox!.x);
+    expect(indBox!.x + indBox!.width).toBeLessThanOrEqual(frameBox!.x + frameBox!.width + 1);
+    expect(indBox!.y).toBeGreaterThanOrEqual(frameBox!.y);
+    expect(indBox!.y + indBox!.height).toBeLessThanOrEqual(frameBox!.y + frameBox!.height + 1);
+
+    await page.waitForTimeout(200);
+    await page.screenshot({ path: 'screenshots/v5-desktop-phone-sos-1280x800.png' });
+
+    // Switch to Watch view via desktop top switcher
+    await page.getByRole('button', { name: 'Watch', exact: true }).click();
+    await expect(page.getByLabel('Sahaaya smartwatch simulator')).toBeVisible();
+    await expect(page.getByText('Calling 112 · Demo')).toBeVisible();
+
+    await page.waitForTimeout(200);
+    await page.screenshot({ path: 'screenshots/v5-desktop-watch-1280x800.png' });
+
+    let axe = await new AxeBuilder({ page }).analyze();
+    expect(axe.violations).toEqual([]);
+
+    // Back to Phone -> Restart demo -> Switch to Watch -> Test Fall Detection alertdialog
+    await page.getByRole('button', { name: 'Back to phone' }).click();
+    await page.getByRole('button', { name: /Demo setup/i }).click();
+    await page.getByRole('button', { name: /Restart demo simulation/i }).click();
+    await page.getByRole('button', { name: 'Restart demo' }).click();
+
+    await page.getByRole('button', { name: 'Watch', exact: true }).click();
+    await page.getByRole('button', { name: 'Simulate fall-detection demo' }).click();
+    await expect(page.getByRole('alertdialog')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Are you okay?' })).toBeVisible();
+    await page.waitForTimeout(200);
+    await page.screenshot({ path: 'screenshots/v5-watch-fall-detect-1280x800.png' });
+
+    axe = await new AxeBuilder({ page }).analyze();
+    expect(axe.violations).toEqual([]);
+  });
+
   test('supports keyboard Tab focus traversal and Escape dialog dismissal', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/');
@@ -199,6 +291,7 @@ test.describe('Sahaaya Unslop UI, Fixed Capsule & Responsive Verification', () =
     await page.keyboard.press('Tab');
     await expect(page.locator('.skip-link')).toBeFocused();
 
+    await page.getByRole('button', { name: 'Skip setup' }).click();
     await page.getByRole('button', { name: /Demo setup/i }).focus();
     await page.keyboard.press('Enter');
     await expect(page.getByRole('dialog')).toBeVisible();
@@ -206,18 +299,21 @@ test.describe('Sahaaya Unslop UI, Fixed Capsule & Responsive Verification', () =
     await expect(page.getByRole('dialog')).not.toBeVisible();
   });
 
-  test('respects reduced-motion preferences', async ({ page }) => {
+  test('respects reduced-motion preferences on CPR metronome pulse', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/');
+    await page.getByRole('button', { name: 'Skip setup' }).click();
 
     await page.getByRole('button', { name: 'Help someone else' }).click();
     await page.getByRole('button', { name: 'Chest pain / Possible heart attack' }).click();
     await page.getByRole('button', { name: 'Dial 112' }).click();
     await page.getByRole('button', { name: 'Next' }).click();
+    await page.getByRole('button', { name: 'Next' }).click();
     await page.getByRole('button', { name: 'Check awake' }).click();
-    await page.getByRole('button', { name: 'No response' }).click();
+    await page.getByRole('button', { name: 'No', exact: true }).click();
     await page.getByRole('button', { name: 'No / Only gasping' }).click();
+    await page.getByRole('button', { name: 'Start CPR' }).click();
     await page.getByRole('button', { name: 'Start beat' }).click();
 
     const dotDur = await page

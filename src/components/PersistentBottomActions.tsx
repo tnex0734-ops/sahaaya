@@ -1,7 +1,7 @@
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
-interface PrimaryBottomActionsProps {
+interface PersistentBottomActionsProps {
   backLabel: string;
   nextLabel?: string;
   showBack: boolean;
@@ -12,11 +12,10 @@ interface PrimaryBottomActionsProps {
 }
 
 /**
- * Consistent thumb-reach bottom navigation bar:
- * Back on the bottom left, Next / Continue on the bottom right,
- * sticky within viewport safe areas and >= 48x48 CSS px touch targets.
+ * Sticky thumb-reach bottom navigation bar (Section 13 & 15):
+ * Back at bottom-left, Next at bottom-right, >=48x48 CSS px touch targets.
  */
-export function PrimaryBottomActions({
+export function PersistentBottomActions({
   backLabel,
   nextLabel = 'Next',
   showBack,
@@ -24,7 +23,7 @@ export function PrimaryBottomActions({
   nextPrimary = true,
   onBack,
   onNext,
-}: PrimaryBottomActionsProps) {
+}: PersistentBottomActionsProps) {
   if (!showBack && !showNext) {
     return null;
   }

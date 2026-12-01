@@ -1,4 +1,4 @@
-import { RotateCcw, User, Watch } from 'lucide-react';
+import { RotateCcw, SlidersHorizontal, User, Watch } from 'lucide-react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -17,17 +17,18 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import type { UiCopy } from '@/data/copy';
-import type { NetworkDemoMode } from '@/types/sahaaya';
+import type { PhoneConnectivity } from '@/types/sahaaya';
 
 interface NetworkDemoControlsProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   copy: UiCopy;
-  networkMode: NetworkDemoMode;
+  phoneConnectivity: PhoneConnectivity;
   isSimulationActive: boolean;
-  onSelectNetworkMode: (mode: NetworkDemoMode) => void;
+  onSelectConnectivity: (mode: PhoneConnectivity) => void;
   onOpenProfile: () => void;
-  onOpenWearable: () => void;
+  onOpenOnboarding: () => void;
+  onOpenWatch: () => void;
   onRestartSimulation: () => void;
 }
 
@@ -35,11 +36,12 @@ export function NetworkDemoControls({
   open,
   onOpenChange,
   copy,
-  networkMode,
+  phoneConnectivity,
   isSimulationActive,
-  onSelectNetworkMode,
+  onSelectConnectivity,
   onOpenProfile,
-  onOpenWearable,
+  onOpenOnboarding,
+  onOpenWatch,
   onRestartSimulation,
 }: NetworkDemoControlsProps) {
   return (
@@ -55,6 +57,11 @@ export function NetworkDemoControls({
           <span>{copy.demoControls.openProfile}</span>
         </Button>
 
+        <Button type="button" variant="quiet" onClick={onOpenOnboarding}>
+          <SlidersHorizontal size={18} aria-hidden="true" />
+          <span>Run onboarding setup (3 steps)</span>
+        </Button>
+
         <fieldset
           className="m-0 flex flex-col gap-2 border-0 p-0"
           aria-label={copy.demoControls.networkTitle}
@@ -64,9 +71,9 @@ export function NetworkDemoControls({
           </legend>
 
           {[
-            { id: 'online' as const, label: copy.demoControls.netOnline },
-            { id: 'cellular_only' as const, label: copy.demoControls.netCellularOnly },
-            { id: 'no_signal' as const, label: copy.demoControls.netNoSignal },
+            { id: 'internet_available' as const, label: copy.demoControls.netOnline },
+            { id: 'cellular_available' as const, label: copy.demoControls.netCellularOnly },
+            { id: 'offline' as const, label: copy.demoControls.netNoSignal },
           ].map((option) => (
             <label
               key={option.id}
@@ -75,8 +82,8 @@ export function NetworkDemoControls({
               <input
                 type="radio"
                 name="demo-network-mode"
-                checked={networkMode === option.id}
-                onChange={() => onSelectNetworkMode(option.id)}
+                checked={phoneConnectivity === option.id}
+                onChange={() => onSelectConnectivity(option.id)}
                 className="h-5 w-5 shrink-0 accent-[#263A43]"
               />
               <span>{option.label}</span>
@@ -84,7 +91,7 @@ export function NetworkDemoControls({
           ))}
         </fieldset>
 
-        <Button type="button" variant="teal" onClick={onOpenWearable}>
+        <Button type="button" variant="teal" onClick={onOpenWatch}>
           <Watch size={18} aria-hidden="true" />
           <span>{copy.demoControls.wearableButton}</span>
         </Button>

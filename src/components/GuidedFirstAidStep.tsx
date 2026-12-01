@@ -1,22 +1,20 @@
 import { useState } from 'react';
 import { AlertTriangle } from 'lucide-react';
-import { MedicalConditionSelector } from '@/components/MedicalConditionSelector';
+import { MedicalStatusQuestion } from '@/components/MedicalStatusQuestion';
 import { StepProgress } from '@/components/StepProgress';
 import { Button } from '@/components/ui/button';
 import { GUIDANCE_STEPS, type GuidanceOption } from '@/data/scenarios';
 import type { GuidanceStepId } from '@/types/sahaaya';
 
-interface GuidedInstructionCardProps {
+interface GuidedFirstAidStepProps {
   stepId: GuidanceStepId;
   onSelectOption: (option: GuidanceOption) => void;
 }
 
 /**
- * Progressive single-step emergency guidance view:
- * Sentence-case headline, clean Radix progress when sequenced,
- * restrained safety note only where clinically required, and focused media.
+ * Progressive single-step guided first-aid screen (Section 09 & 13).
  */
-export function GuidedInstructionCard({ stepId, onSelectOption }: GuidedInstructionCardProps) {
+export function GuidedFirstAidStep({ stepId, onSelectOption }: GuidedFirstAidStepProps) {
   const step = GUIDANCE_STEPS[stepId];
   const [rhythmActive, setRhythmActive] = useState(false);
 
@@ -88,9 +86,7 @@ export function GuidedInstructionCard({ stepId, onSelectOption }: GuidedInstruct
         </div>
       )}
 
-      {step.options && (
-        <MedicalConditionSelector options={step.options} onSelect={onSelectOption} />
-      )}
+      {step.options && <MedicalStatusQuestion options={step.options} onSelect={onSelectOption} />}
     </section>
   );
 }
