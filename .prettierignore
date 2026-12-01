@@ -1,0 +1,14 @@
+dist
+node_modules
+public
+assets
+brand
+prompts
+test-results
+playwright-report
+screenshots
+.agents
+*.zip
+*.md
+DESIGN_TOKENS.css
+skills-lock.json

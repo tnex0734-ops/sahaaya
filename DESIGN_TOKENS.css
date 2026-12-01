@@ -1,0 +1,52 @@
+/* Sahaaya — Graphite & Calm Design Tokens (4px base / 8px primary grid, WCAG 2.2 AA target) */
+:root {
+  color-scheme: light;
+
+  /* Core Brand & Surface Hierarchy */
+  --color-primary: #263a43;
+  --color-primary-pressed: #1b2a31;
+  --color-secondary: #4a6b68;
+  --color-secondary-pressed: #395452;
+  --color-secondary-surface: #e8efef;
+
+  --color-background: #f3f4f2;
+  --color-surface: #ffffff;
+  --color-surface-subtle: #ebeeec;
+  --color-border: #d8dede;
+  --color-border-strong: #93a1a3;
+
+  --color-text: #20282d;
+  --color-text-secondary: #4e5b61;
+
+  /* Semantic Status Tokens (paired with text + icon, never colour alone) */
+  --color-emergency: #b6473d;
+  --color-emergency-pressed: #96372f;
+  --color-emergency-surface: #fbeef0;
+
+  --color-caution: #8a621f;
+  --color-caution-surface: #faf4e6;
+
+  --color-success: #356b57;
+  --color-success-surface: #e9f2ee;
+
+  --color-info: #365d73;
+  --color-info-surface: #ebf2f6;
+
+  /* Radii & Spacing (4px base, 8px rhythm) */
+  --radius-card: 20px;
+  --radius-control: 14px;
+  --radius-pill: 999px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+
+  /* Motion (140-220ms subtle UI timing) */
+  --motion-fast: 140ms;
+  --motion-normal: 180ms;
+  --motion-emphasis: 220ms;
+  --ease-standard: cubic-bezier(0.2, 0.7, 0.2, 1);
+}

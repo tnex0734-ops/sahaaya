@@ -1,0 +1,28 @@
+{
+  "name": "Sahaaya",
+  "colors": {
+    "ground": "#F3F4F2",
+    "surface": "#FFFFFF",
+    "surfaceSubtle": "#E9ECEB",
+    "border": "#D8DEDE",
+    "borderStrong": "#6F7D83",
+    "ink": "#20282D",
+    "muted": "#4E5B61",
+    "primary": "#263A43",
+    "secondary": "#4A6B68",
+    "emergency": "#B6473D",
+    "emergencyDark": "#94352D",
+    "emergencySurface": "#FBEEF0",
+    "emergencyBorder": "#E6C3BF",
+    "success": "#356B57",
+    "successSurface": "#E9F2EE",
+    "caution": "#8A621F",
+    "cautionDark": "#422E0B",
+    "cautionSurface": "#FAF4E6",
+    "cautionBorder": "#D9C398",
+    "info": "#365D73"
+  },
+  "tolerance": { "hue": 10, "sat": 14, "light": 12 },
+  "neutralsAlwaysAllowed": true,
+  "allowOffPaletteDecoration": false
+}

@@ -1,0 +1,62 @@
+import { MapPin, Watch } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import type { EmergencySimulationState, UserProfile } from '@/types/sahaaya';
+
+interface OfflineHelperPlacardProps {
+  simulation: EmergencySimulationState;
+  profile: UserProfile;
+  onOpenWearable: () => void;
+}
+
+/**
+ * Full-focus helper instruction screen when asking someone nearby to call 112.
+ * Structured without nested generic cards so a passerby reads the urgent request immediately.
+ */
+export function OfflineHelperPlacard({
+  simulation,
+  profile,
+  onOpenWearable,
+}: OfflineHelperPlacardProps) {
+  return (
+    <section className="screen-section" aria-labelledby="helper-placard-heading">
+      <div className="rounded-[12px] border-2 border-[#B6473D] bg-[#FBEEF0] p-4">
+        <h1
+          id="helper-placard-heading"
+          className="m-0 text-2xl font-bold leading-tight text-[#94352D]"
+        >
+          Please call 112 now.
+        </h1>
+        <p className="mt-2 mb-0 text-base leading-normal text-[#20282D]">
+          This phone has no signal and could not send an emergency alert. Please dial 112 on a
+          working mobile or landline, or alert a nearby shop, security desk, or police officer.
+        </p>
+      </div>
+
+      <div className="flex items-start gap-2.5 rounded-[12px] border border-[#D8DEDE] bg-[#F3F4F2] p-3 text-sm text-[#20282D]">
+        <MapPin size={18} className="mt-0.5 shrink-0 text-[#263A43]" aria-hidden="true" />
+        <div className="flex flex-col gap-0.5">
+          <strong className="font-bold">{simulation.lastKnownLandmark}</strong>
+          <span className="text-[#4E5B61]">Last known timestamp: {simulation.lastKnownAt}</span>
+          <span className="text-[#4E5B61]">
+            Status: Not sent (saved locally at {simulation.savedLocallyAt ?? simulation.lastKnownAt}
+            )
+          </span>
+        </div>
+      </div>
+
+      {(profile.name || profile.healthNote) && (
+        <div className="rounded-[12px] border border-[#D8DEDE] bg-white p-3 text-sm text-[#20282D]">
+          {profile.name && <div className="font-bold">Person: {profile.name}</div>}
+          {profile.healthNote && (
+            <div className="mt-1 text-[#4E5B61]">Medical note: {profile.healthNote}</div>
+          )}
+        </div>
+      )}
+
+      <Button type="button" variant="teal" onClick={onOpenWearable}>
+        <Watch size={18} aria-hidden="true" />
+        <span>Check independent wearable / IoT backup</span>
+      </Button>
+    </section>
+  );
+}

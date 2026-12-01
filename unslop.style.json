@@ -1,0 +1,25 @@
+{
+  "radius": { "policy": "scale", "scale": [0, 8, 12, 16, 36, 999], "tolerance": 2 },
+  "shadow": { "policy": "neutral" },
+  "glass": { "allow": false },
+  "gradients": { "allow": false },
+  "fonts": {
+    "display": ["Public Sans"],
+    "body": ["Public Sans"],
+    "mono": ["Public Sans"],
+    "allowSystemStack": true
+  },
+  "motion": {
+    "requireReducedMotion": true,
+    "allowBounce": false,
+    "allowUniformReveal": false
+  },
+  "icons": { "allowEmoji": false, "allowSparkles": false },
+  "copy": {
+    "allowArrowsInCta": false,
+    "allowGenericCta": false,
+    "vocabulary": { "allow": ["emergency", "safety", "responder"], "ban": [] }
+  },
+  "thresholds": { "maxScore": 15, "min": "P2" },
+  "text": { "lang": "en", "maxScore": 15, "allowWords": [], "banWords": [] }
+}

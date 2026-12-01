@@ -1,0 +1,25 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+.vite/
+
+# TypeScript incremental cache
+*.tsbuildinfo
+
+# Test & audit artifacts
+playwright-report/
+test-results/
+screenshots/
+coverage/
+.unslop/
+
+# Local environment & OS files
+.env
+.env.*
+.DS_Store
+Thumbs.db
+
+# Starter kit archives
+*.zip
