@@ -168,7 +168,9 @@ function SahaayaWorkspace() {
       phoneConnectivity={ctx.incident.phoneConnectivity}
       watchConnectivity={ctx.incident.watchConnectivity}
       onStartCountdown={ctx.triggerWatchSosCountdown}
+      onSendSosNow={() => ctx.startEmergency('self', 'watch')}
       onCancelCountdown={ctx.cancelWatchSos}
+      onResetWatchSos={ctx.resetDemo}
       onTriggerFallDemo={ctx.triggerFallDetectionDemo}
       onRespondFallOkay={ctx.respondFallOkay}
       onRespondFallHelp={ctx.respondFallHelp}

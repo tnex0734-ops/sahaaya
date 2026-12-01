@@ -22,5 +22,6 @@ All screenshots below were captured from the verified Playwright E2E suite (`npm
 | 16 | Road Accident — Apply Firm Direct Pressure | Mobile 390×844 | [16-road-accident-direct-pressure-390x844.png](./16-road-accident-direct-pressure-390x844.png) |
 | 17 | Offline Fallback — No Connection Recovery | Mobile 390×844 | [17-offline-no-signal-fallback-390x844.png](./17-offline-no-signal-fallback-390x844.png) |
 | 18 | Offline Helper Placard — Please Call 112 Now | Mobile 390×844 | [18-offline-ask-helper-placard-390x844.png](./18-offline-ask-helper-placard-390x844.png) |
-| 19 | Smartwatch Simulator — Connected SOS & Connectivity Mode | Desktop 1280×800 | [19-smartwatch-sos-connected-desktop-1280x800.png](./19-smartwatch-sos-connected-desktop-1280x800.png) |
+| 19 | Smartwatch Simulator — Connected SOS & `New SOS` | Desktop 1280×800 | [19-smartwatch-sos-connected-desktop-1280x800.png](./19-smartwatch-sos-connected-desktop-1280x800.png) |
 | 20 | Smartwatch Simulator — Fall Detection Alert (`Are you okay?`) | Desktop 1280×800 | [20-smartwatch-fall-detection-alert-1280x800.png](./20-smartwatch-fall-detection-alert-1280x800.png) |
+| 21 | Smartwatch Simulator — Tap or Hold `SOS` Button Ready | Desktop 1280×800 | [21-smartwatch-sos-button-ready-1280x800.png](./21-smartwatch-sos-button-ready-1280x800.png) |

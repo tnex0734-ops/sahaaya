@@ -6,18 +6,20 @@ interface WearableSOSButtonProps {
   countdownSeconds: number | null;
   disabled?: boolean;
   onStartCountdown: () => void;
+  onSendNow: () => void;
   onCancelCountdown: () => void;
 }
 
 /**
  * Interactive smartwatch SOS control (Section 11 & 13):
- * Supports pointer press-and-hold (simulated haptic cue -> 3s cancel countdown)
- * plus a single-click/keyboard trigger for motor and switch accessibility.
+ * Supports pointer press-and-hold (simulated haptic cue -> 3s cancel countdown),
+ * immediate 1-tap "Send SOS now", and single-click/keyboard activation.
  */
 export function WearableSOSButton({
   countdownSeconds,
   disabled = false,
   onStartCountdown,
+  onSendNow,
   onCancelCountdown,
 }: WearableSOSButtonProps) {
   const [holding, setHolding] = useState(false);
@@ -35,18 +37,28 @@ export function WearableSOSButton({
 
   if (countdownSeconds !== null) {
     return (
-      <div className="flex flex-col items-center gap-2.5 text-center">
+      <div className="flex w-full flex-col items-center gap-2 text-center">
         <div role="alert" className="text-sm font-bold text-white">
           Sending SOS in {countdownSeconds}s
         </div>
         <Button
           type="button"
-          variant="primary"
-          size="default"
-          onClick={onCancelCountdown}
-          className="border border-white/40 bg-[#263A43] text-white"
+          variant="emergency"
+          size="inline"
+          onClick={onSendNow}
+          className="w-full"
         >
-          <X size={18} aria-hidden="true" />
+          <Phone size={16} aria-hidden="true" />
+          <span>Send SOS now</span>
+        </Button>
+        <Button
+          type="button"
+          variant="primary"
+          size="inline"
+          onClick={onCancelCountdown}
+          className="w-full border border-white/40 bg-[#263A43] text-white"
+        >
+          <X size={16} aria-hidden="true" />
           <span>Cancel SOS</span>
         </Button>
       </div>
@@ -86,7 +98,7 @@ export function WearableSOSButton({
         <span className="mt-1 text-base leading-none">SOS</span>
       </button>
       <span className="text-xs font-medium text-white/85">
-        {holding ? 'Haptic buzz · Hold...' : 'Hold or tap for 3s countdown'}
+        {holding ? 'Haptic buzz · Hold...' : 'Tap or hold SOS'}
       </span>
     </div>
   );

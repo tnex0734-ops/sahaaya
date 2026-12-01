@@ -4,8 +4,9 @@ import {
   Battery,
   Bluetooth,
   CheckCircle2,
+  Phone,
+  RotateCcw,
   Signal,
-  Smartphone,
   WifiOff,
 } from 'lucide-react';
 import { FallDetectionSimulator } from '@/components/FallDetectionSimulator';
@@ -18,7 +19,9 @@ interface WearableDeviceFrameProps {
   phoneConnectivity: PhoneConnectivity;
   watchConnectivity: WatchConnectivity;
   onStartCountdown: () => void;
+  onSendSosNow: () => void;
   onCancelCountdown: () => void;
+  onResetWatchSos: () => void;
   onTriggerFallDemo: () => void;
   onRespondFallOkay: () => void;
   onRespondFallHelp: () => void;
@@ -63,7 +66,9 @@ export function WearableDeviceFrame({
   phoneConnectivity,
   watchConnectivity,
   onStartCountdown,
+  onSendSosNow,
   onCancelCountdown,
+  onResetWatchSos,
   onTriggerFallDemo,
   onRespondFallOkay,
   onRespondFallHelp,
@@ -147,21 +152,35 @@ export function WearableDeviceFrame({
                     ? `Contacts: ${incident.contactStatus.replace('_demo', '')}`
                     : 'No saved contacts'}
                 </p>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="inline"
-                  onClick={onBackToPhone}
-                  className="mt-1 w-full bg-white text-[#20282D]"
-                >
-                  <Smartphone size={15} aria-hidden="true" />
-                  <span>View on phone</span>
-                </Button>
+                {incident.incidentStatus === 'created' ? (
+                  <Button
+                    type="button"
+                    variant="emergency"
+                    size="inline"
+                    onClick={onSendSosNow}
+                    className="mt-1 w-full"
+                  >
+                    <Phone size={15} aria-hidden="true" />
+                    <span>Retry SOS</span>
+                  </Button>
+                ) : (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="inline"
+                    onClick={onResetWatchSos}
+                    className="mt-1 w-full bg-white text-[#20282D]"
+                  >
+                    <RotateCcw size={15} aria-hidden="true" />
+                    <span>New SOS</span>
+                  </Button>
+                )}
               </div>
             ) : (
               <WearableSOSButton
                 countdownSeconds={incident.watchCountdownSeconds}
                 onStartCountdown={onStartCountdown}
+                onSendNow={onSendSosNow}
                 onCancelCountdown={onCancelCountdown}
               />
             )}

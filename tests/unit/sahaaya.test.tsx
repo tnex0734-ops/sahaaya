@@ -354,11 +354,21 @@ describe('Offline Honesty Guarantee & Smartwatch Simulator', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Watch simulator' }));
     expect(screen.getByLabelText('Sahaaya smartwatch simulator')).toBeInTheDocument();
 
-    // 1. Hold/activate SOS -> cancel before 0
+    // 1. Hold/activate SOS -> cancel before 0, then trigger again -> Send SOS now -> New SOS
     fireEvent.click(screen.getByRole('button', { name: 'Hold or activate SOS on watch' }));
     expect(screen.getByRole('alert')).toHaveTextContent('Sending SOS in 3s');
     fireEvent.click(screen.getByRole('button', { name: 'Cancel SOS' }));
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Hold or activate SOS on watch' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Send SOS now' }));
+    expect(screen.getByText('Calling 112 · Demo')).toBeInTheDocument();
+
+    // Watch-native New SOS resets cleanly without leaving watch screen
+    fireEvent.click(screen.getByRole('button', { name: 'New SOS' }));
+    expect(
+      screen.getByRole('button', { name: 'Hold or activate SOS on watch' }),
+    ).toBeInTheDocument();
 
     // 2. Fall detection -> "I'm okay" dismisses, then trigger again -> "Call for help" starts SOS
     fireEvent.click(screen.getByRole('button', { name: 'Simulate fall-detection demo' }));
@@ -372,7 +382,7 @@ describe('Offline Honesty Guarantee & Smartwatch Simulator', () => {
     expect(screen.getByText('Calling 112 · Demo')).toBeInTheDocument();
 
     // Shared state syncs when switching back to Phone
-    fireEvent.click(screen.getByRole('button', { name: 'View on phone' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Back to phone' }));
     expect(screen.getByTestId('emergency-status-capsule')).toHaveTextContent('Calling 112');
   });
 

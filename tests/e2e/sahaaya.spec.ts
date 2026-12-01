@@ -256,10 +256,11 @@ test.describe('Sahaaya Complete Emergency Prototype — Responsive, Capsule, Con
     await page.waitForTimeout(200);
     await page.screenshot({ path: 'screenshots/v5-desktop-phone-sos-1280x800.png' });
 
-    // Switch to Watch view via desktop top switcher
+    // Switch to Watch view via desktop top switcher (shows active SOS + New SOS)
     await page.getByRole('button', { name: 'Watch', exact: true }).click();
     await expect(page.getByLabel('Sahaaya smartwatch simulator')).toBeVisible();
     await expect(page.getByText('Calling 112 · Demo')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'New SOS' })).toBeVisible();
 
     await page.waitForTimeout(200);
     await page.screenshot({ path: 'screenshots/v5-desktop-watch-1280x800.png' });
@@ -267,13 +268,12 @@ test.describe('Sahaaya Complete Emergency Prototype — Responsive, Capsule, Con
     let axe = await new AxeBuilder({ page }).analyze();
     expect(axe.violations).toEqual([]);
 
-    // Back to Phone -> Restart demo -> Switch to Watch -> Test Fall Detection alertdialog
-    await page.getByRole('button', { name: 'Back to phone' }).click();
-    await page.getByRole('button', { name: /Demo setup/i }).click();
-    await page.getByRole('button', { name: /Restart demo simulation/i }).click();
-    await page.getByRole('button', { name: 'Restart demo' }).click();
+    // Watch-native New SOS resets cleanly to big circular SOS button on the watch face
+    await page.getByRole('button', { name: 'New SOS' }).click();
+    await expect(page.getByRole('button', { name: 'Hold or activate SOS on watch' })).toBeVisible();
+    await page.waitForTimeout(160);
+    await page.screenshot({ path: 'screenshots/v5-watch-sos-ready-1280x800.png' });
 
-    await page.getByRole('button', { name: 'Watch', exact: true }).click();
     await page.getByRole('button', { name: 'Simulate fall-detection demo' }).click();
     await expect(page.getByRole('alertdialog')).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Are you okay?' })).toBeVisible();
