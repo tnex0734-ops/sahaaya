@@ -31,17 +31,17 @@ export function SelfSOS({ copy, profile, incident, onDial112, offlinePanel }: Se
 
       {isOnline && (
         <>
-          <div className="illustration-frame">
+          <div className="illustration-frame illustration-frame--action">
             <img
               src={
                 isResponderEnRoute
                   ? publicAsset('assets/illustrations/08_ambulance_response.png')
-                  : publicAsset('assets/illustrations/06_call_112_phone.png')
+                  : publicAsset('assets/illustrations/03_call_112.webp')
               }
               alt={
                 isResponderEnRoute
                   ? 'Simulated demo ambulance illustration'
-                  : 'Smartphone displaying 112 emergency demo call'
+                  : 'Person speaking with 112 emergency operator on mobile phone'
               }
             />
           </div>

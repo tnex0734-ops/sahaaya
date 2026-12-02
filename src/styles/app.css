@@ -149,7 +149,7 @@
     width: 380px;
     height: min(832px, calc(100dvh - 32px));
     min-height: 0;
-    border-radius: 40px;
+    border-radius: 36px;
     border: 8px solid #20282d;
     box-shadow: 0 20px 44px rgba(32, 40, 45, 0.16);
     overflow: hidden;
@@ -362,6 +362,12 @@
   height: 106px;
   object-fit: contain;
   background: var(--color-surface);
+}
+
+.illustration-frame--action img {
+  height: 168px;
+  object-fit: contain;
+  background: #ffffff;
 }
 
 .step-list {

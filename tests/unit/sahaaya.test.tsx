@@ -204,7 +204,7 @@ describe('Medical Safety Logic, CPR, Road Bleeding & Guided Fallback', () => {
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
     expect(screen.getByRole('heading', { name: 'Keep 112 on speaker.' })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Check awake' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Check response' }));
 
     // Responsive path -> NO CPR
     fireEvent.click(screen.getByRole('button', { name: 'Yes' }));
@@ -214,33 +214,29 @@ describe('Medical Safety Logic, CPR, Road Bleeding & Guided Fallback', () => {
     expect(screen.getByRole('heading', { name: 'Make them comfortable.' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
     expect(
-      screen.getByText(/Do not perform chest compressions while they remain awake and breathing/i),
+      screen.getByText(/Do not perform chest compressions while awake and breathing/i),
     ).toBeInTheDocument();
 
     // Unresponsive -> breathing normally -> NO CPR
     fireEvent.click(screen.getByRole('button', { name: 'If they stop responding' }));
-    expect(
-      screen.getByRole('heading', { name: 'Are they breathing normally?' }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Check their breathing.' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Yes' }));
     expect(
       screen.getByRole('heading', { name: 'Do not start chest compressions.' }),
     ).toBeInTheDocument();
 
-    // Breathing stops -> Prepare CPR -> Compressions + AED
+    // Breathing stops -> Hand placement -> Adult compressions + AED
     fireEvent.click(screen.getByRole('button', { name: 'Breathing stops or gasping starts' }));
-    expect(screen.getByRole('heading', { name: 'Prepare for adult CPR.' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Place your hands.' })).toBeInTheDocument();
     expect(screen.getByText(/Do not use for children or infants/i)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Start CPR' }));
 
-    expect(screen.getByRole('heading', { name: 'Start chest compressions.' })).toBeInTheDocument();
-    expect(
-      screen.getByText(/100-120 compressions per minute, about 5-6 cm depth/i),
-    ).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Push hard and fast.' })).toBeInTheDocument();
+    expect(screen.getByText('100–120 / min')).toBeInTheDocument();
+    expect(screen.getByText('5–6 cm depth')).toBeInTheDocument();
+    expect(screen.getByText('Full chest recoil')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'AED arrived: View AED steps' }));
-    expect(
-      screen.getByRole('heading', { name: 'Follow AED voice instructions.' }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Use an AED if available.' })).toBeInTheDocument();
   });
 
   it('covers road bleeding control, embedded object warning, and trained-only tourniquet caution', () => {
@@ -249,21 +245,17 @@ describe('Medical Safety Logic, CPR, Road Bleeding & Guided Fallback', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Road accident / Injury' }));
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
 
-    expect(
-      screen.getByRole('heading', { name: 'Make the surroundings safe.' }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Stay safe first.' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
 
-    expect(screen.getByRole('heading', { name: 'Identify visible bleeding.' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Find the bleeding.' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Heavy bleeding visible' }));
-    expect(
-      screen.getByRole('heading', { name: 'Apply firm direct pressure.' }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Press firmly.' })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Blood soaks through pad' }));
     expect(screen.getByRole('heading', { name: 'Add another pad on top.' })).toBeInTheDocument();
     expect(
-      screen.getByText(/Tourniquet use or wound packing requires trained personnel/i),
+      screen.getByText(/Tourniquet or wound packing requires trained-person/i),
     ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Back' }));
@@ -273,7 +265,7 @@ describe('Medical Safety Logic, CPR, Road Bleeding & Guided Fallback', () => {
     ).toBeInTheDocument();
   });
 
-  it('never uses a step without visual illustration and routes Not Sure to non-diagnostic check', () => {
+  it('never uses a step without visual illustration and routes Not Sure and Hindi/Telugu cleanly', () => {
     Object.values(GUIDANCE_STEPS).forEach((step) => {
       expect(step.illustrationSrc).toBeTruthy();
     });
@@ -282,11 +274,15 @@ describe('Medical Safety Logic, CPR, Road Bleeding & Guided Fallback', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Help someone else' }));
     fireEvent.click(screen.getByRole('button', { name: 'Not sure' }));
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
-    expect(screen.getByRole('heading', { name: 'Ensure scene safety first.' })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Check responsiveness' }));
-    expect(
-      screen.getByRole('heading', { name: 'Are they awake and responding?' }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Not sure what happened?' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Check response' }));
+    expect(screen.getByRole('heading', { name: 'Are they responding?' })).toBeInTheDocument();
+
+    // Switch to Hindi and Telugu on live guidance step
+    fireEvent.click(screen.getByRole('button', { name: 'हिं' }));
+    expect(screen.getByRole('heading', { name: 'क्या वे प्रतिक्रिया दे रहे हैं?' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'తె' }));
+    expect(screen.getByRole('heading', { name: 'వారు స్పందిస్తున్నారా?' })).toBeInTheDocument();
   });
 });
 

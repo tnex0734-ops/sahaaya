@@ -45,10 +45,10 @@ export function CallHelpScreen({
 
       {isOnline && (
         <>
-          <div className="illustration-frame">
+          <div className="illustration-frame illustration-frame--action">
             <img
-              src={publicAsset('assets/illustrations/06_call_112_phone.png')}
-              alt="Smartphone displaying 112 emergency demo call"
+              src={publicAsset('assets/illustrations/03_call_112.webp')}
+              alt="Person speaking with 112 emergency operator on mobile phone"
             />
           </div>
 

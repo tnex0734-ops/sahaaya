@@ -171,13 +171,13 @@ test.describe('Sahaaya Complete Emergency Prototype — Responsive, Capsule, Con
     ).toBeVisible();
     await page.getByRole('button', { name: 'Next' }).click();
     await expect(page.getByRole('heading', { name: 'Keep 112 on speaker.' })).toBeVisible();
-    await page.getByRole('button', { name: 'Check awake' }).click();
+    await page.getByRole('button', { name: 'Check response' }).click();
 
     await page.getByRole('button', { name: 'No', exact: true }).click();
     await page.getByRole('button', { name: 'No / Only gasping' }).click();
-    await expect(page.getByRole('heading', { name: 'Prepare for adult CPR.' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Place your hands.' })).toBeVisible();
     await page.getByRole('button', { name: 'Start CPR' }).click();
-    await expect(page.getByRole('heading', { name: 'Start chest compressions.' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Push hard and fast.' })).toBeVisible();
     await page.waitForTimeout(160);
     await page.screenshot({ path: 'screenshots/v5-heart-cpr-390x844.png' });
     axe = await new AxeBuilder({ page }).analyze();
@@ -188,10 +188,10 @@ test.describe('Sahaaya Complete Emergency Prototype — Responsive, Capsule, Con
     await page.getByRole('button', { name: 'Help someone else' }).click();
     await page.getByRole('button', { name: 'Road accident / Injury' }).click();
     await page.getByRole('button', { name: 'Next' }).click();
-    await expect(page.getByRole('heading', { name: 'Make the surroundings safe.' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Stay safe first.' })).toBeVisible();
     await page.getByRole('button', { name: 'Next' }).click();
     await page.getByRole('button', { name: 'Heavy bleeding visible' }).click();
-    await expect(page.getByRole('heading', { name: 'Apply firm direct pressure.' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Press firmly.' })).toBeVisible();
     await page.waitForTimeout(160);
     await page.screenshot({ path: 'screenshots/v5-road-pressure-390x844.png' });
 
@@ -310,7 +310,7 @@ test.describe('Sahaaya Complete Emergency Prototype — Responsive, Capsule, Con
     await page.getByRole('button', { name: 'Dial 112' }).click();
     await page.getByRole('button', { name: 'Next' }).click();
     await page.getByRole('button', { name: 'Next' }).click();
-    await page.getByRole('button', { name: 'Check awake' }).click();
+    await page.getByRole('button', { name: 'Check response' }).click();
     await page.getByRole('button', { name: 'No', exact: true }).click();
     await page.getByRole('button', { name: 'No / Only gasping' }).click();
     await page.getByRole('button', { name: 'Start CPR' }).click();

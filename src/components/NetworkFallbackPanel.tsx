@@ -9,6 +9,7 @@ import {
   Watch,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { publicAsset } from '@/lib/assets';
 import type { SharedIncidentState } from '@/types/sahaaya';
 
 interface NetworkFallbackPanelProps {
@@ -95,6 +96,13 @@ export function NetworkFallbackPanel({
 
   return (
     <div className="flex flex-col gap-3">
+      <div className="illustration-frame illustration-frame--contain">
+        <img
+          src={publicAsset('assets/illustrations/17_offline_state.webp')}
+          alt="Phone screen showing no cellular or internet signal"
+        />
+      </div>
+
       <div
         role="alert"
         className="flex items-start gap-2.5 rounded-[12px] border border-[#E6C3BF] bg-[#FBEEF0] p-3 text-sm text-[#20282D]"

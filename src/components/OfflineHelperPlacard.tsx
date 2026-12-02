@@ -1,5 +1,6 @@
 import { MapPin, Watch } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { publicAsset } from '@/lib/assets';
 import type { SharedIncidentState, UserProfile } from '@/types/sahaaya';
 
 interface OfflineHelperPlacardProps {
@@ -29,6 +30,13 @@ export function OfflineHelperPlacard({
           This phone has no signal and could not send an emergency alert. Please dial 112 on a
           working mobile or landline, or alert a nearby shop, security desk, or police officer.
         </p>
+      </div>
+
+      <div className="illustration-frame illustration-frame--contain">
+        <img
+          src={publicAsset('assets/illustrations/16_get_nearby_help.webp')}
+          alt="Bystander asking another person nearby to call 112"
+        />
       </div>
 
       <div className="flex items-start gap-2.5 rounded-[12px] border border-[#D8DEDE] bg-[#F3F4F2] p-3 text-sm text-[#20282D]">

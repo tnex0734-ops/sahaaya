@@ -20,7 +20,7 @@ import { WearableDeviceFrame } from '@/components/WearableDeviceFrame';
 import { SharedIncidentProvider } from '@/context/SharedIncidentProvider';
 import { useSharedIncident } from '@/context/sharedIncidentContext';
 import { UI_COPY } from '@/data/copy';
-import { GUIDANCE_STEPS, type GuidanceOption } from '@/data/scenarios';
+import { getGuidanceStep, type GuidanceOption } from '@/data/scenarios';
 import { speakAloud, stopSpeaking } from '@/utils/voice';
 
 function SahaayaWorkspace() {
@@ -42,15 +42,15 @@ function SahaayaWorkspace() {
       case 'bystander_call':
         return `${copy.bystander.callHeading}.`;
       case 'guidance': {
-        const s = GUIDANCE_STEPS[ctx.currentStep];
-        return `${s.heading} ${s.instruction ?? ''} ${(s.bullets ?? []).join(' ')}`.trim();
+        const s = getGuidanceStep(ctx.currentStep, ctx.language);
+        return `${s.heading} ${s.instruction ?? ''} ${(s.metrics ?? []).join(' ')}`.trim();
       }
       case 'offline_helper':
         return `Please call 112 now. Location: ${ctx.incident.lastKnownLandmark}.`;
       case 'profile':
         return copy.profile.heading;
     }
-  }, [ctx.currentStep, ctx.incident.lastKnownLandmark, ctx.screen, copy]);
+  }, [ctx.currentStep, ctx.incident.lastKnownLandmark, ctx.language, ctx.screen, copy]);
 
   useEffect(() => {
     if (ctx.voiceReadoutEnabled) {
@@ -145,7 +145,7 @@ function SahaayaWorkspace() {
       };
     }
     if (ctx.screen === 'guidance') {
-      const step = GUIDANCE_STEPS[ctx.currentStep];
+      const step = getGuidanceStep(ctx.currentStep, ctx.language);
       if (step.nextStep) {
         return {
           showBack: true,
@@ -295,7 +295,11 @@ function SahaayaWorkspace() {
           )}
 
           {ctx.screen === 'guidance' && (
-            <GuidedFirstAidStep stepId={ctx.currentStep} onSelectOption={handleGuidanceOption} />
+            <GuidedFirstAidStep
+              stepId={ctx.currentStep}
+              language={ctx.language}
+              onSelectOption={handleGuidanceOption}
+            />
           )}
 
           {ctx.screen === 'offline_helper' && (
